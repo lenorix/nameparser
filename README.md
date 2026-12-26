@@ -348,7 +348,8 @@ $parser = new Parser([new English(), new German()]);
 
 Dictionary keys merge in constructor order, and the first language wins on
 collisions. With English first, `Fr.` resolves to `Fr.`. With German first, it
-resolves to `Frau`.
+resolves to `Frau`. The same precedence controls particle casing, such as
+Italian `De` and Spanish `de`.
 
 A language can also contribute joint-honorific connectors by implementing
 `ConnectorsInterface`: the bundled German adds `und`, so `Herr und Frau

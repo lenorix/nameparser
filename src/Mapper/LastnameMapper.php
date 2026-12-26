@@ -9,6 +9,7 @@ use Iliaal\NameParser\Part\Lastname;
 use Iliaal\NameParser\Part\LastnamePrefix;
 use Iliaal\NameParser\Part\Nickname;
 use Iliaal\NameParser\Part\Salutation;
+use Iliaal\NameParser\Part\SalutationConnector;
 use Iliaal\NameParser\Part\Suffix;
 use Iliaal\NameParser\Text;
 
@@ -276,6 +277,11 @@ class LastnameMapper extends AbstractMapper
         foreach ($parts as $k => $previous) {
             if ($k === $index) {
                 break;
+            }
+
+            // Joint titles can precede a shared surname without a given name.
+            if ($previous instanceof SalutationConnector) {
+                return true;
             }
 
             if ($previous instanceof GivenNamePart && $previous->normalize() !== '') {
