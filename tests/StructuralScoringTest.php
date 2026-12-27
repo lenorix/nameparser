@@ -1,0 +1,144 @@
+<?php
+
+namespace Tests\Iliaal\NameParser;
+
+use Iliaal\NameParser\Calibration;
+use Iliaal\NameParser\EvidenceLevel;
+use Iliaal\NameParser\Interpretation;
+use Iliaal\NameParser\NameAnalysis;
+use Iliaal\NameParser\Parser;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class StructuralScoringTest extends TestCase
+{
+    /**
+     * @return iterable<string,array{string,string,list<string>}>
+     */
+    public static function contextualReadings(): iterable
+    {
+        foreach ([
+            ['François Dubois d’Angers', 'François', ['Dubois d’Angers']],
+            ['Manuel Rodríguez de Alba', 'Manuel', ['Rodríguez de Alba']],
+            ['Rui José Alves de Faria', 'Rui José', ['Alves de Faria']],
+            ['José de Barros Van der Meer', 'José', ['de Barros', 'Van der Meer']],
+            ['Kevin O’Connor dos Santos', 'Kevin', ['O’Connor', 'dos Santos']],
+            ['Ana de la Cruz del Río', 'Ana', ['de la Cruz', 'del Río']],
+            ['솔 Díaz de la Guardia González de la Peña', '솔', ['Díaz de la Guardia', 'González de la Peña']],
+            ['Jean-André García de León Von Stauffenberg', 'Jean-André', ['García de León', 'Von Stauffenberg']],
+            ['María de los Ángeles Moreau', 'María de los Ángeles', ['Moreau']],
+            ['Sofía de los Ángeles D’Angelo', 'Sofía de los Ángeles', ['D’Angelo']],
+            ['Nour El Din O’Neill', 'Nour El Din', ['O’Neill']],
+            ['Nour El Din Paes de Barros', 'Nour El Din', ['Paes de Barros']],
+            ['William Al Qasimi Spencer-Churchill', 'William', ['Al Qasimi', 'Spencer-Churchill']],
+            ['Лев Huang Fu Al Hashimi', 'Лев', ['Huang Fu', 'Al Hashimi']],
+            ['Amira Al Masri O’Hara', 'Amira', ['Al Masri', 'O’Hara']],
+            ['Maya El Badawī Taylor-Jones', 'Maya', ['El Badawī', 'Taylor-Jones']],
+            ['Marie-Agnès de Vries Dong-bang', 'Marie-Agnès', ['de Vries', 'Dong-bang']],
+            ['Pierre-Louis de Vries O’Connor', 'Pierre-Louis', ['de Vries', 'O’Connor']],
+            ['Yu-Xin Al Shammari Martín-Baró', 'Yu-Xin', ['Al Shammari', 'Martín-Baró']],
+            ['Maya al-Hakim', 'Maya', ['al-Hakim']],
+            ['João Pedro da Costa', 'João Pedro', ['da Costa']],
+            ['Jože das Neves San Segundo', 'Jože', ['das Neves', 'San Segundo']],
+            ['Gómez del Río', '', ['Gómez del Río']],
+            ['O’Toole', '', ['O’Toole']],
+            ['D’Artagnan', 'D’Artagnan', []],
+            ['Sara O’Connor Иванова', 'Sara', ['O’Connor', 'Иванова']],
+            ['Sara علی رضوی Cohen', 'Sara', ['علی رضوی', 'Cohen']],
+            ['LiMing Fan Yang', 'LiMing', ['Fan Yang']],
+            ['Aleš Fan Yang 何', 'Aleš', ['Fan Yang', '何']],
+        ] as $case) {
+            yield $case[0] => $case;
+        }
+    }
+
+    /**
+     * @param list<string> $family
+     */
+    #[DataProvider('contextualReadings')]
+    public function testFirstChoice(string $input, string $given, array $family): void
+    {
+        $best = Parser::multilingual()->analyze($input)->best;
+        self::assertSame([$given, '', implode(' ', $family), $family], [
+            $best->name->getFirstname(), $best->name->getMiddlename(), $best->name->getLastname(), $best->surnames,
+        ]);
+        self::assertSame($best->score, array_sum($best->contributions));
+    }
+
+    public function testInitialCapitalCanStillMarkAnIsolatedParticle(): void
+    {
+        $parser = Parser::multilingual();
+        foreach (['De Palma', 'Le Roy', 'Van Gogh'] as $input) {
+            [$first, $last] = explode(' ', $input);
+            $analysis = $parser->analyze($input);
+            self::assertSame([$input], $analysis->best->surnames);
+            self::assertSame('', $analysis->best->name->getFirstname());
+            self::assertSame($first, $analysis->best->name->getLastnamePrefix());
+            self::assertTrue($analysis->ambiguous);
+            self::assertSame([$last], $analysis->alternatives[0]->surnames);
+            self::assertSame($input, $parser->parse(", $input")->getFirstname());
+            $upper = $parser->analyze(strtoupper($input));
+            self::assertSame('', $upper->best->name->getFirstname());
+            self::assertSame([strtolower($first) . ' ' . $last], $upper->best->surnames);
+        }
+        self::assertSame('Vincent', $parser->parse('Van Gogh, Vincent')->getFirstname());
+        self::assertSame('Ben', $parser->parse('Ben Carter')->getFirstname());
+    }
+
+    public function testComplementAfterAFamilyHeadStaysInOneSurname(): void
+    {
+        $analysis = Parser::multilingual()->analyze('Gabriela Moreau d’Anjou');
+        self::assertSame(['Gabriela', ['Moreau d’Anjou']], [$analysis->best->name->getFirstname(), $analysis->best->surnames]);
+        self::assertTrue($analysis->ambiguous);
+        self::assertContains(['Gabriela', ['Moreau', 'd’Anjou']], self::splits($analysis));
+    }
+
+    public function testMarkedHeadSeparatesALaterSurnameInAnotherScript(): void
+    {
+        $analysis = Parser::multilingual()->analyze('Sofía de los Ángeles O’Connell 王');
+        self::assertSame(['Sofía de los Ángeles', ['O’Connell', '王']], [$analysis->best->name->getFirstname(), $analysis->best->surnames]);
+        self::assertContains(['Sofía de los Ángeles', ['O’Connell 王']], self::splits($analysis));
+    }
+
+    public function testScriptChangeSeparatesSurnamesInsteadOfJoiningThem(): void
+    {
+        $analysis = Parser::multilingual()->analyze('Yuna 한수민 Müller');
+        self::assertSame(['Yuna', ['한수민', 'Müller']], [$analysis->best->name->getFirstname(), $analysis->best->surnames]);
+        self::assertContains(['Yuna', ['한수민 Müller']], self::splits($analysis));
+    }
+
+    public function testSyllablesAloneDoNotDetermineAGivenFamilyBoundary(): void
+    {
+        $analysis = Parser::multilingual()->analyze('Li Fan Yang');
+        self::assertTrue($analysis->ambiguous);
+        self::assertSame(EvidenceLevel::Competing, $analysis->evidence);
+        self::assertContains(['Li', ['Fan', 'Yang']], self::splits($analysis));
+        self::assertContains(['Li', ['Fan Yang']], self::splits($analysis));
+    }
+
+    /**
+     * Every reading of the analysis as [given name, surnames], best first.
+     *
+     * @return list<array{string, list<string>}>
+     */
+    private static function splits(NameAnalysis $analysis): array
+    {
+        return array_map(
+            static fn(Interpretation $r): array => [$r->name->getFirstname(), $r->surnames],
+            [$analysis->best, ...$analysis->alternatives],
+        );
+    }
+
+    public function testCalibrationSeparatesStructurallyDifferentCloseCalls(): void
+    {
+        $parser = Parser::multilingual();
+        $short = $parser->analyze('李明华');
+        $extended = $parser->analyze('山田太郎');
+        self::assertSame($short->scoreGap, $extended->scoreGap);
+        self::assertNotSame($short->calibrationKey(), $extended->calibrationKey());
+        $counts = new Calibration([$extended->calibrationKey() => ['total' => 100, 'correct' => 98]]);
+        self::assertNull($counts->estimate($short));
+        self::assertNotNull($counts->estimate($parser->analyze('田中太郎')));
+        self::assertNotSame($parser->analyze('O’Toole')->calibrationKey(), $parser->analyze('O’Toole,')->calibrationKey());
+    }
+}
