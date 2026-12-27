@@ -8,9 +8,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- Structural property tests draw from the global fixture. The evaluator
-  reports field accuracy, exact surname arrays, lost ties, missing readings,
-  score margins and individual or joint evidence ablations.
 - Bounded surname partitions, mixed-script and unspaced readings, and
   explicit tie resolution. Calibration keys now include competition between
   readings.
@@ -20,21 +17,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `Interpretation::$convention` a `NameConvention`, and
   `NameAnalysis::$evidence` an `EvidenceLevel`. All three are string-backed:
   `->value` gives the plain string.
-- `Calibration` estimates correctness from local aggregate counts. Run
-  `php tests/Evaluate.php` to measure ranked matches and held-out reliability.
+- `Calibration` estimates correctness from local aggregate counts.
 - Spanish, French, Italian and Portuguese dictionaries for titles, surname
   particles, suffixes and joint-title connectors.
 
 ### Changed
 
+- `new Calibration($counts)` throws `InvalidArgumentException` when a row lacks
+  `correct` or `total`, or when either is not an integer. Floats, numeric
+  strings and missing keys were accepted before and gave fractional sample
+  counts, a `TypeError` or PHP warnings from `estimate()`.
 - Particle grouping now works across case variants. Isolated prepositions
   with a complement can form a single surname. Dotted initials remain
-  separate from title connectors. Generated tests cover case changes,
-  and ambiguous draws remain available through the exploratory suite.
+  separate from title connectors.
 - Contextual particle grouping, surname affixes, incomplete names and
-  script changes contribute to the first-ranked interpretation. The evaluator
-  checks annotated surname boundaries when measuring confidence and reports
-  errors at high confidence.
+  script changes contribute to the first-ranked interpretation.
 - Structural cues can change the preferred order and field boundaries in
   `parse()`. Multilingual mode preserves contextual Persian non-joiners.
 - Parsers configured with exactly one built-in English and one built-in German
@@ -49,6 +46,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Performance
 
+- A parser keeps the two-word credential table of `Ph. D.` and similar
+  credentials for its own suffix dictionary, instead of sharing one slot
+  across all parsers. A service that alternates between two parsers
+  (for example `new Parser()` and `Parser::multilingual()`) no longer rebuilds
+  the table on every name with an abbreviation: 138 instead of 76 µs per name
+  in that case, which is the speed it had before `Ph. D.` was joined.
 - Parsers configured with exactly one built-in English and one built-in
   German language reuse the plain-name fast path's dictionary-word index,
   separately for each precedence order. Parsing, exporting, rendering and
@@ -83,6 +86,43 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `new Parser()` and the parsers limited to English and German return the same
+  result as upstream for names the structural ranking had misread: `Jane Doe DDS`
+  keeps `Doe` as the surname, `Do Vi`, `Da Silva` and `De Niro` have a first
+  name and a surname, and `Ed Ibn Khaldun` and `Osama Bin Laden` keep `Ibn` and
+  `Bin` as middle names. `Do` and `Vi` are no longer taken for the credentials
+  DO and VI. `analyze()`, `Parser::multilingual()` and the Spanish and Portuguese
+  parsers still offer the structural readings.
+- A title no longer makes the given name part of a two-letter surname:
+  `Dr. Vi Do`, `Dr. Li Wu` and `Sir Qiang Ho` give the first name `Vi`, `Li`
+  and `Qiang`. Upstream returned an empty first name. `Dr. Kim Jong Un` still
+  takes `Jong` into the surname.
+- Spanish names that open with `José` are split as written in practice, in the
+  multilingual and Spanish parsers: `José de la Cruz` is `José` and `de la
+  Cruz`, and `José de la Cruz de Sousa` is `José`, `de la Cruz` and `de Sousa`.
+  With two surnames after the phrase it is the given name: `José de la Cruz
+  Gonzalez Martín`. `María del Mar`, `María de la Luz` and similar names keep
+  one given name.
+- `de Jesús` is read as part of a given name and never as a surname:
+  `María Teresa de Jesús` and `José de Jesús` are a given name only, and
+  `José de Jesús de Sousa` has the given name `José de Jesús` and the surname
+  `de Sousa`.
+- In the multilingual and Spanish parsers, `Ana María López` and `Ana Lucía
+  López` give the first name `Ana María` and `Ana Lucía`: `María` and `Lucía`
+  are no longer taken for surnames. `García`
+  and `Mejía` are recognised as surnames with or without the accent, so
+  `Juan Garcia de la Cruz` is read like `Juan García de la Cruz`, and `Jose`
+  like `José`.
+- With the German language, a doctorate written after the name is a suffix:
+  `Max Mustermann, Dr. rer. nat.` and `Anna Schmidt Dr. med. dent.` keep the
+  surname, where upstream returned `Nat.` as the surname. A doctorate before
+  the name stays a title.
+- `Max von und zu Guttenberg` has the surname prefix `von und zu`, with or
+  without a credential. Upstream left `von Und` as a middle name.
+- More titles and credentials are recognised: `Rear Admiral`, `Lt. Col.`,
+  `Vice President` and `Right Rev.`, German doctorates before the name
+  (`Dr. med.`, `Prof. Dr. rer. nat.`) and British honours (`OBE`, `CBE`,
+  `KBE`). `Rear`, `Vice` and `Obe` still work as names.
 - Joint titles preserve a single particle in a shared surname, as in
   `Sig. e Sig.ra De Luca`.
 - The surname prefix `St` or `St.` renders as `St.` instead of `st.`: `Mary St. John`
