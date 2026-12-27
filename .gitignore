@@ -16,3 +16,15 @@ phpunit.xml
 /.codesage/
 .plan/
 .worktrees
+
+# ai-boost:skills:start
+/.agents/skills/ponytail
+/.agents/skills/ponytail-audit
+/.claude/skills/ponytail
+/.claude/skills/ponytail-audit
+/.grok/skills/ponytail
+/.grok/skills/ponytail-audit
+/.junie/skills/ponytail
+/.junie/skills/ponytail-audit
+/.ai-boost-transactions/
+# ai-boost:skills:end
