@@ -32,6 +32,10 @@ professional and clinician name lists:
 This fork fixes both and adds an advisory confidence pass for the ambiguous
 cases.
 
+Also cases with two lastnames (like in Spain), composed firstnames (e.g. `"María del Carmen"`)
+and compound surnames (e.g. `"de Barros"` or `"Sáenz de Santamaría"`); needs
+to be fixed.
+
 ### What changed
 
 - An ambiguous token (`Do`, `Vi`, `Ma`, roman numerals, two-letter credentials)
