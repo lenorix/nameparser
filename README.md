@@ -330,14 +330,17 @@ part and normalizes its casing:
   lowercase token as a name part, so a real lowercase credential there would be
   a wrong split worth routing to review.
 
+### Structural analysis
+
+`Parser::multilingual()->analyze('Miguel de Unamuno y Jugo')->best` gives the
+first name `Miguel` and the surnames `['de Unamuno', 'Jugo']`.
+
 ### Languages
 
 `new Parser()` uses the English dictionary. Passing languages **replaces** that
 list entirely (salutations, suffixes, and surname particles), it does not merge
 onto English. `new Parser([new German()])` gives German honorifics and ordinals
 only, not English professional credentials or English particles such as `van`.
-
-`Spanish`, `French`, `Italian` and `Portuguese` dictionaries are also available.
 
 Compose dictionaries when you need both:
 
