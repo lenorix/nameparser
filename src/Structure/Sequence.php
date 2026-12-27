@@ -305,7 +305,8 @@ final class Sequence
             return false;
         }
         $head = $this->heads[$unit - 1];
-        if (WordShape::iberianFamilyHead($head) && str_ends_with($head, 'z')) {
+        // A family name that is certain on its own: -z, García and Mejía.
+        if (WordShape::iberianFamilyHead($head)) {
             return true;
         }
         if ($this->startsWith($unit, 'da', 'do', 'dos', 'das')) {
@@ -317,9 +318,6 @@ final class Sequence
         // A full prepositional phrase after an inflected head, a
         // participial or adjectival ending, or a stressed complement.
         $complement = $this->heads[$unit];
-        if (WordShape::iberianFamilyHead($head)) {
-            return $this->hasArticle($unit) || preg_match('/[áéíóú]|es\z/u', $complement) === 1;
-        }
         // Before a conjunction the right edge is already fixed. A
         // common vowel ending alone cannot justify moving the left edge.
         $linked = isset($this->links[$unit + 1]);

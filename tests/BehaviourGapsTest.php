@@ -115,6 +115,10 @@ class BehaviourGapsTest extends TestCase
         yield 'Lucía is a given name, not a surname' => ['Ana Lucía De la Riva', 'Ana Lucía', '', 'De la Riva'];
         yield 'García is a surname' => ['Ana García Pérez', 'Ana', '', 'García Pérez'];
         yield 'García before a particle phrase' => ['Juan García de la Cruz', 'Juan', '', 'García de la Cruz'];
+        yield 'García before a short particle surname' => ['Ana García de Vila', 'Ana', '', 'García de Vila'];
+        yield 'Mejía before a short particle surname' => ['Ana Mejía de Vila', 'Ana', '', 'Mejía de Vila'];
+        yield 'Pérez before a short particle surname' => ['Ana Pérez de Vila', 'Ana', '', 'Pérez de Vila'];
+        yield 'compound given name before one surname' => ['María José Gómez', 'María José', '', 'Gómez'];
         yield 'José with a particle phrase and no other surname' => ['José de la Cruz', 'José', '', 'de la Cruz'];
         yield 'Jose without the accent' => ['Jose de la Cruz', 'Jose', '', 'de la Cruz'];
         yield 'de Jesús closes a religious given name' => ['José de Jesús', 'José de Jesús', '', ''];

@@ -107,6 +107,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `María Teresa de Jesús` and `José de Jesús` are a given name only, and
   `José de Jesús de Sousa` has the given name `José de Jesús` and the surname
   `de Sousa`.
+- `García` and `Mejía` before a short particle surname join it like `Pérez`
+  does: `Ana García de Vila` and `Ana Mejía de Vila` give the first name `Ana`
+  and the surname `García de Vila` / `Mejía de Vila`, not `Ana García` and
+  `de Vila`.
 - In the multilingual and Spanish parsers, `Ana María López` and `Ana Lucía
   López` give the first name `Ana María` and `Ana Lucía`: `María` and `Lucía`
   are no longer taken for surnames. `García`
