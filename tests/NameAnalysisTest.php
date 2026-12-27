@@ -128,6 +128,32 @@ final class NameAnalysisTest extends TestCase
         }
     }
 
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function malformedCounts(): iterable
+    {
+        yield 'float total' => [['total' => 100.5, 'correct' => 90]];
+        yield 'float correct' => [['total' => 100, 'correct' => 90.0]];
+        yield 'numeric strings' => [['total' => '100', 'correct' => '90']];
+        yield 'text total' => [['total' => 'x', 'correct' => 1]];
+        yield 'missing correct' => [['total' => 100]];
+        yield 'missing total' => [['correct' => 1]];
+        yield 'empty row' => [[]];
+        yield 'negative correct' => [['total' => 100, 'correct' => -5]];
+        yield 'correct above total' => [['total' => 10, 'correct' => 50]];
+        yield 'row is not an array' => [90];
+    }
+
+    #[DataProvider('malformedCounts')]
+    public function testMalformedCountsAreRejectedWhenBuildingACalibration(mixed $row): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid calibration counts for v4/unspaced/competing/crowded/short');
+        // Reflection skips the declared types, as a decoded JSON file would.
+        (new \ReflectionClass(Calibration::class))->newInstance(['v4/unspaced/competing/crowded/short' => $row]);
+    }
+
     public function testLanguagesReassignedAfterConstructionStillSelectTheRankingMode(): void
     {
         $reassigned = new class extends Parser {

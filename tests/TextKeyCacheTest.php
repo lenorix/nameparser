@@ -21,8 +21,10 @@ class TextKeyCacheTest extends TestCase
     #[DataProvider('byteBoundaryCases')]
     public function testByteBoundaries(string $word, string $expected, string $cache): void
     {
-        $this->assertSame($expected, Text::key($word));
-        $this->assertSame($expected, Text::key($word));
+        $cold = Text::key($word);
+        $warm = Text::key($word);
+        $this->assertSame($expected, $cold);
+        $this->assertSame($expected, $warm);
         $this->assertSame($cache === 'cache' ? [$word => $expected] : [], self::cache('cache'));
         $this->assertSame($cache === 'longCache' ? [$word => $expected] : [], self::cache('longCache'));
     }
@@ -48,8 +50,10 @@ class TextKeyCacheTest extends TestCase
     #[DataProvider('normalizationCases')]
     public function testNormalizationAcrossCacheClear(string $word, string $expected): void
     {
-        $this->assertSame($expected, Text::key($word));
-        $this->assertSame($expected, Text::key($word));
+        $cold = Text::key($word);
+        $warm = Text::key($word);
+        $this->assertSame($expected, $cold);
+        $this->assertSame($expected, $warm);
         Text::clearCache();
         $this->assertSame($expected, Text::key($word));
     }

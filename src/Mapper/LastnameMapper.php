@@ -168,6 +168,23 @@ class LastnameMapper extends AbstractMapper
     }
 
     /**
+     * Whether a word that could be the given name stands before index $k.
+     * A leading title does not count: in "Dr. John Wu" John stays a given name.
+     *
+     * @param  PartArray  $parts
+     */
+    private function hasWordBefore(array $parts, int $k): bool
+    {
+        for ($i = 0; $i < $k; $i++) {
+            if (! $parts[$i] instanceof Salutation) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Check whether an already-started surname should absorb more parts.
      *
      * @param  PartArray  $parts
@@ -178,7 +195,7 @@ class LastnameMapper extends AbstractMapper
             return false;
         }
 
-        if ($k < 1) {
+        if (! $this->hasWordBefore($parts, $k)) {
             return true;
         }
 

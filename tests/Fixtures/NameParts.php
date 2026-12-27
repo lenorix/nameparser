@@ -107,7 +107,6 @@ return [
         'José David',
         'José Rafael',
         'José de Jesús',
-        'José de la Cruz',
         'Andrés Felipe',
         'Jorge Andrés',
         'Víctor Manuel',

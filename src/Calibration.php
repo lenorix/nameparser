@@ -18,8 +18,14 @@ final class Calibration
      */
     public function __construct(array $counts = [])
     {
+        // Counts are usually read from a file, so check the shape, not just the docblock.
+        /** @var mixed $row */
         foreach ($counts as $key => $row) {
-            if ($row['correct'] < 0 || $row['correct'] > $row['total']) {
+            if (! is_array($row)
+                || ! is_int($row['correct'] ?? null)
+                || ! is_int($row['total'] ?? null)
+                || $row['correct'] < 0
+                || $row['correct'] > $row['total']) {
                 throw new \InvalidArgumentException('Invalid calibration counts for ' . $key);
             }
         }

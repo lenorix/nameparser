@@ -65,7 +65,8 @@ final class RankingRegressionTest extends TestCase
             // A leading surname particle can follow a compound given name.
             ['Juan Sebastián de Gaulle', 'Juan Sebastián', ['de Gaulle']],
             ['Maria de Lurdes Van der Meer', 'Maria de Lurdes', ['Van der Meer']],
-            ['José de la Cruz de Sousa', 'José de la Cruz', ['de Sousa']],
+            ['José de la Cruz de Sousa', 'José', ['de la Cruz', 'de Sousa']],
+            ['José de Jesús de Sousa', 'José de Jesús', ['de Sousa']],
 
             // Competing family boundaries, with and without script changes.
             ['José María Gil-Robles', 'José María', ['Gil-Robles']],

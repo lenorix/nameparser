@@ -43,11 +43,52 @@ final readonly class NamePatterns
     }
 
     /**
+     * The name lists of Fixtures/NameParts.php, checked once.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function lists(): array
+    {
+        /** @var array<string, list<string>>|null $cache */
+        static $cache = null;
+        if ($cache !== null) {
+            return $cache;
+        }
+
+        $raw = require __DIR__ . '/Fixtures/NameParts.php';
+        if (!is_array($raw)) {
+            throw new \UnexpectedValueException('The name fixture must return an array.');
+        }
+        $keys = array_keys($raw);
+        sort($keys);
+        if ($keys !== ['firstnames', 'lastnames']) {
+            throw new \UnexpectedValueException('The name fixture needs exactly "firstnames" and "lastnames".');
+        }
+
+        $lists = [];
+        foreach ($raw as $key => $list) {
+            if (!is_string($key) || !is_array($list) || !array_is_list($list)) {
+                throw new \UnexpectedValueException("The name fixture entry \"$key\" must be a list.");
+            }
+            $lists[$key] = [];
+            foreach ($list as $value) {
+                if (!is_string($value) || trim($value) === '') {
+                    throw new \UnexpectedValueException("The name fixture entry \"$key\" has a blank or non-string name.");
+                }
+                $lists[$key][] = $value;
+            }
+        }
+
+        return $cache = $lists;
+    }
+
+    /**
      * @return array<string,self>
      */
     public static function all(): array
     {
-        static $cache;
+        /** @var array<string,self>|null $cache */
+        static $cache = null;
         return $cache ??= self::build(false);
     }
 
@@ -59,7 +100,8 @@ final readonly class NamePatterns
      */
     public static function regressions(): array
     {
-        static $cache;
+        /** @var array<string,self>|null $cache */
+        static $cache = null;
         return $cache ??= self::build(true);
     }
 
@@ -68,7 +110,8 @@ final readonly class NamePatterns
      */
     private static function build(bool $regressions): array
     {
-        $lists = require __DIR__ . '/Fixtures/NameParts.php';
+        $lists = self::lists();
+        /** @var array<string, array<string, list<string>>> $index */
         $index = [];
         foreach ($lists as $role => $values) {
             foreach ($values as $value) {
@@ -79,13 +122,14 @@ final readonly class NamePatterns
         }
         $patterns = [];
         $add = static function (string $label, string $format, string $given, string ...$families) use ($index, &$patterns): void {
-            $pools = [$index['firstnames'][$given] ?? []];
-            foreach ($families as $tag) {
-                $pools[] = $index['lastnames'][$tag] ?? [];
+            $pools = [];
+            foreach ([$index['firstnames'][$given] ?? [], ...array_map(static fn(string $tag): array => $index['lastnames'][$tag] ?? [], $families)] as $pool) {
+                if ($pool === []) {
+                    return;
+                }
+                $pools[] = $pool;
             }
-            if (!in_array([], $pools, true)) {
-                $patterns[$label] = new self($pools, $format);
-            }
+            $patterns[$label] = new self($pools, $format);
         };
         foreach (['Han', 'Hangul', 'Hiragana', 'Katakana'] as $given) {
             $family = $given === 'Hangul' ? 'Hangul' : 'Han';

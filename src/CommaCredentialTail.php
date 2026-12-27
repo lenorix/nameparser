@@ -164,7 +164,10 @@ final class CommaCredentialTail
 
         $appendParts(self::flattenCandidateRuns($pendingCandidateRuns, false));
 
-        return $hasCredentialAnchor ? $this->dropNoiseOutsideNicknames($parts) : $parts;
+        /** @var array<int, AbstractPart|string> $result */
+        $result = $parts;
+
+        return $hasCredentialAnchor ? $this->dropNoiseOutsideNicknames($result) : $result;
     }
 
     /**

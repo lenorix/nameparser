@@ -19,7 +19,7 @@ final readonly class Ranking
      * word, three capitals, any non-ASCII character, a filiation marker or
      * a Slavic patronymic ending.
      */
-    private const string TRIGGER = '/(?: [yeiY] |[A-Z]{3}|[^\x00-\x7F]|(?i: (?:ibn|bin|bint|binti) |(?:ovich|evich|ovna|evna)\b))/';
+    private const string TRIGGER = '/(?: [yeiY] |[A-Z]{3}|[^\x00-\x7F]|(?i: (?:ibn|bin|bint|binti|und) |(?:ovich|evich|ovna|evna)\b))/';
 
     /**
      * @param \Closure(): array<array-key, string> $prefixes Evaluated only when needed.
@@ -36,9 +36,17 @@ final readonly class Ranking
      */
     public function rank(Name $base, ScoringWeights $weights = new ScoringWeights()): array
     {
+        return $this->rankIn($this->mode->forAnalysis(), $base, $weights);
+    }
+
+    /**
+     * @return non-empty-list<Interpretation>
+     */
+    private function rankIn(Mode $mode, Name $base, ScoringWeights $weights): array
+    {
         return Analyzer::rank(
             $base,
-            $this->mode,
+            $mode,
             $this->surnameFirst,
             $this->customMappers,
             $weights,
@@ -61,7 +69,7 @@ final readonly class Ranking
             return $base;
         }
 
-        return $this->rank($base)[0]->name;
+        return $this->rankIn($this->mode, $base, new ScoringWeights())[0]->name;
     }
 
     /**
@@ -76,7 +84,8 @@ final readonly class Ranking
 
         $source = $base->getSource() ?? '';
         // A dictionary particle and its head can be one surname.
-        if (substr_count($source, ' ') === 1 && Analyzer::isolatedPrefix($base, ($this->prefixes)()) !== null) {
+        if (substr_count($source, ' ') === 1
+            && Analyzer::isolatedPrefix($base, ($this->prefixes)(), $this->mode->upstream) !== null) {
             return true;
         }
 

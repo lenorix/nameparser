@@ -24,6 +24,7 @@ final readonly class Scorer
      */
     public static function signals(): array
     {
+        /** @var list<Signal>|null $detectors */
         static $detectors;
         return $detectors ??= [
             new Signal\Consistency(),

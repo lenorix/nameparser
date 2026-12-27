@@ -51,7 +51,7 @@ final class Morphology implements Signal
         }
         if ($c->natural && $c->iberian && $c->groups === 2) {
             if ($n === 3 && !$s->prefixed($b) && !str_contains($s->head($n - 1), '-')
-                && $s->patronymicEnding($n - 1) && preg_match('/[íú]a$/u', $s->heads[$b])) {
+                && $s->patronymicEnding($n - 1) && WordShape::iberianFamilyHead($s->heads[$b]) && str_ends_with($s->heads[$b], 'a')) {
                 yield Evidence::Hiatus;
             }
             // An -es plural after a preposition is weak unless a separate

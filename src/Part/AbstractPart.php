@@ -137,7 +137,7 @@ abstract class AbstractPart
     }
 
     /**
-     * @param  array<int, string>  $matches
+     * @param  array<string>  $matches
      */
     protected function camelcaseReplace(array $matches): string
     {

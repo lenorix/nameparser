@@ -481,15 +481,32 @@ class PerformanceTest extends TestCase
 
     private function parseCpuSeconds(string $input, bool $surnameFirst = false): float
     {
-        $started = getrusage();
+        $started = $this->cpuUsage();
         $parser = (new Parser())->setSurnameFirst($surnameFirst);
         $parser->parse($input)->toArray();
-        $finished = getrusage();
-        if ($started === false || $finished === false) {
+        $finished = $this->cpuUsage();
+
+        return $this->cpuSeconds($finished) - $this->cpuSeconds($started);
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function cpuUsage(): array
+    {
+        $usage = getrusage();
+        if ($usage === false) {
             self::fail('Unable to read process CPU usage.');
         }
 
-        return $this->cpuSeconds($finished) - $this->cpuSeconds($started);
+        $counters = [];
+        foreach ($usage as $key => $value) {
+            if (is_string($key) && is_int($value)) {
+                $counters[$key] = $value;
+            }
+        }
+
+        return $counters;
     }
 
     /**
@@ -508,12 +525,9 @@ class PerformanceTest extends TestCase
     {
         $timings = [];
         for ($sample = 0; $sample < $samples; ++$sample) {
-            $started = getrusage();
+            $started = $this->cpuUsage();
             $work();
-            $finished = getrusage();
-            if ($started === false || $finished === false) {
-                self::fail('Unable to read process CPU usage.');
-            }
+            $finished = $this->cpuUsage();
 
             $timings[] = $this->cpuSeconds($finished) - $this->cpuSeconds($started);
         }

@@ -68,7 +68,7 @@ class Confidence
             self::assertSuppliedTokenBudgets($tokens);
             self::assertOriginalTokenBudget($normalized, self::delimiters($nicknameDelimiters));
         } else {
-            $normalized = SuffixMapper::joinSpacedCredentials($normalized, $suffixes ?? English::SUFFIXES);
+            $normalized = CredentialJoiner::join($normalized, $suffixes ?? English::SUFFIXES);
         }
 
         if (! $validUtf8) {

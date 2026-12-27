@@ -29,38 +29,12 @@ class GeneratedNameTest extends TestCase
     }
 
     /**
-     * @return array<string, list<string>>
-     */
-    private static function validatedLists(mixed $lists): array
-    {
-        self::assertIsArray($lists);
-        self::assertEqualsCanonicalizing(
-            ['firstnames', 'lastnames'],
-            array_keys($lists),
-        );
-        $result = [];
-        foreach ($lists as $key => $list) {
-            self::assertIsString($key);
-            self::assertIsArray($list);
-            self::assertIsList($list);
-            $result[$key] = [];
-            foreach ($list as $value) {
-                self::assertIsString($value, $key);
-                self::assertNotSame('', trim($value), $key);
-                $result[$key][] = $value;
-            }
-        }
-
-        return $result;
-    }
-
-    /**
      * @return iterable<string, array{}|array{list<string>, bool, string}>
      */
     public static function cases(): iterable
     {
         yield 'global fixture format' => [];
-        $lists = self::validatedLists(require __DIR__ . '/Fixtures/NameParts.php');
+        $lists = NamePatterns::lists();
         if ($lists['firstnames'] === []) {
             return;
         }
@@ -226,8 +200,13 @@ class GeneratedNameTest extends TestCase
     #[DataProvider('regressionCases')]
     public function testComponents(array $pattern = [], bool $inverted = false, string $separator = ' '): void
     {
-        $lists = self::validatedLists(require __DIR__ . '/Fixtures/NameParts.php');
+        // The reader throws on a malformed fixture; this case checks the shape it returns.
+        $lists = NamePatterns::lists();
         if ($pattern === []) {
+            $roles = array_keys($lists);
+            sort($roles);
+            $this->assertSame(['firstnames', 'lastnames'], $roles);
+
             return;
         }
 

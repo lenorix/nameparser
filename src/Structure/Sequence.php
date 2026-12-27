@@ -382,6 +382,20 @@ final class Sequence
         return count($this->units[$unit] ?? []) > 1;
     }
 
+    /**
+     * "de Jesús" closes a religious given name such as "María Teresa de Jesús".
+     * It is not a surname.
+     */
+    public function endsWithReligiousPhrase(): bool
+    {
+        return $this->isReligiousPhrase(count($this->units) - 1);
+    }
+
+    public function isReligiousPhrase(int $unit): bool
+    {
+        return $unit >= 1 && $this->startsWith($unit, 'de') && in_array($this->heads[$unit], ['jesus', 'jesús'], true);
+    }
+
     public function head(int $unit): string
     {
         $indices = $this->units[$unit];

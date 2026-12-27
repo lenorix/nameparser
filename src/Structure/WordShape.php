@@ -52,9 +52,15 @@ final class WordShape
         return preg_match('/\Aa(?:l|[tdrzsn]|sh|th|dh)-\p{L}/iu', $word) === 1;
     }
 
+    /**
+     * A family name ending in -z, or one of the few -ía surnames. Other words
+     * ending in -ía or -úa (María, Lucía) are mostly given names, so the
+     * ending alone does not qualify. The -ía surnames match with or without
+     * the accent.
+     */
     public static function iberianFamilyHead(string $key): bool
     {
-        return preg_match('/\A\p{Latin}{2,}(?:[aeiouáéíóú]z|[íú]a)\z/u', $key) === 1;
+        return preg_match('/\A(?:\p{Latin}{2,}[aeiouáéíóú]z|(?:garc|mej)[ií]a)\z/u', $key) === 1;
     }
 
     /**
@@ -68,11 +74,21 @@ final class WordShape
     /**
      * A first word that can open a given phrase before a complement, such
      * as María in "María de los Ángeles": a Latin word ending in -a, or a
-     * stressed final vowel.
+     * stressed final vowel. José and Jose are equivalent.
      */
     public static function givenPhraseOpening(string $word): bool
     {
-        return preg_match('/\A\p{Latin}+(?:[aeiouáéíóú]a|[áéíóú])\z/u', $word) === 1;
+        return preg_match('/\A(?:\p{Latin}+(?:[aeiouáéíóú]a|[áéíóú])|jose)\z/iu', $word) === 1;
+    }
+
+    /**
+     * A given name that ends in a stressed vowel, such as José. Unlike María,
+     * it does not open a devotional phrase by itself: "José de la Cruz" is a
+     * given name and a surname, where "María del Mar" is one given name.
+     */
+    public static function stressedGivenOpening(string $word): bool
+    {
+        return preg_match('/\A(?:jose|\p{Latin}+[áéíóú])\z/iu', $word) === 1;
     }
 
     /**

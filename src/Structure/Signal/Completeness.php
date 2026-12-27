@@ -30,12 +30,14 @@ final class Completeness implements Signal
             yield $this->family($c);
         } elseif ($n === 1) {
             yield Evidence::GivenOnly;
+        } elseif ($s->endsWithReligiousPhrase()) {
+            yield Evidence::ArticleGiven;
         } elseif ($n === 2 && $c->mode->global && !$s->changesScript(1) && WordShape::arabicArticle($s->head(1))
             && preg_match('/^a([a-z]+)-\1/i', $s->head(1))) {
             yield Evidence::ArticleCompound;
         } elseif ($n === 2 && $c->iberian && !$s->changesScript(1)
             && $s->startsWith(1, 'de', 'del') && $s->hasArticle(1)
-            && $s->givenPhraseOpening()) {
+            && $s->givenPhraseOpening() && !WordShape::stressedGivenOpening($s->heads[0])) {
             yield Evidence::ArticleGiven;
         } elseif ($n === 2 && $c->mode->portuguese && $s->startsWith(1, 'da', 'do', 'das', 'dos')
             && $s->isPostmodifier(1) && !$s->changesScript(1)

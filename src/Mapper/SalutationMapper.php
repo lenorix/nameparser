@@ -203,7 +203,6 @@ class SalutationMapper extends AbstractMapper
                 }
 
                 if ($rightTitle instanceof Salutation
-                    && $remainderState !== null
                     && $remainderState[1] >= $next + $rightConsumed) {
                     $mapped[] = new SalutationConnector($part, $this->connectors[$this->getKey($part)]);
                     $input += $consumed;

@@ -47,7 +47,13 @@ final class Particle implements Signal
                 && !($s->startsWith(1, 'da', 'do', 'dos', 'das') && $s->prefixed(2))))) {
             yield Evidence::LeadingParticle;
         }
-        if ($c->iberian && $open && $b === 2 && $s->startsWith(1, 'de', 'del')
+        // "José de la Cruz de Sousa": after a name that opens with a stressed final
+        // vowel (José), an article phrase without an accented complement followed
+        // by a second particle group is a surname. A María phrase stays given.
+        $surnamePair = $s->hasArticle(1) && $s->prefixed($b)
+            && WordShape::stressedGivenOpening($s->heads[0])
+            && preg_match('/[áéíóú]/u', $s->heads[1]) !== 1;
+        if ($c->iberian && $open && $b === 2 && $s->startsWith(1, 'de', 'del') && !$surnamePair
             && ($s->givenPhraseOpening() || !$s->hasArticle(1) || $c->groups > 1)) {
             yield Evidence::GivenPhrase;
         } elseif ($c->mode->portuguese && $b === 2 && $c->natural && $s->startsWith(1, 'da', 'do', 'das', 'dos')
@@ -58,7 +64,7 @@ final class Particle implements Signal
             yield Evidence::InternalParticle;
         }
         if ($c->mode->global && $c->natural && $b === 2 && $open && $s->isPostmodifier(1)
-            && !$s->changesScript(2)
+            && !$s->changesScript(2) && !$surnamePair
             && (preg_match('/[aeiouáéíóú]a\z/u', $s->heads[0])
                 || preg_match('/[áéíóú]/u', $s->heads[1])
                 || (($s->hasArticle(1) || !$s->prefixed(2)) && preg_match('/[áéíóú]/u', $s->heads[0])))) {

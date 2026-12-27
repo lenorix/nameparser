@@ -564,7 +564,7 @@ sub-parsers on first use, so a shared instance pays that setup cost once.
 ```bash
 composer install
 composer test     # phpunit with a 256 MiB memory limit
-composer analyse  # phpstan (level 9)
+composer analyse  # phpstan (level 10)
 composer lint     # php-cs-fixer (dry run)
 ```
 

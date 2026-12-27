@@ -65,7 +65,7 @@ final class Analyzer
             return [self::unassessed($base)];
         }
 
-        $prefix = !$mode->global && !$specified ? self::isolatedPrefix($base, $prefixes) : null;
+        $prefix = !$mode->global && !$specified ? self::isolatedPrefix($base, $prefixes, $mode->upstream) : null;
         $seq = Sequence::read($base, $mode->global, initialPrefix: $prefix);
         if ($seq === null || $seq->units === []) {
             return [self::unassessed($base)];
@@ -92,16 +92,24 @@ final class Analyzer
     }
 
     /**
+     * The surname prefix that opens a two-word name, when the first word is
+     * one. With $upstream, a Capitalized first word ("Do Vi", "Da Silva") is a
+     * given name, as upstream reads it; "de Barros" and "DE BARROS" still are not.
+     *
      * @param array<array-key, string> $prefixes
      */
-    public static function isolatedPrefix(Name $base, array $prefixes): ?string
+    public static function isolatedPrefix(Name $base, array $prefixes, bool $upstream = false): ?string
     {
         $parts = $base->getParts();
         if (count($parts) !== 2 || !(($parts[0] ?? null) instanceof Firstname)
             || !(($parts[1] ?? null) instanceof Lastname) || str_contains(rtrim($base->getSource() ?? '', ','), ',')) {
             return null;
         }
-        $key = Text::key($parts[0]->getValue());
+        $word = $parts[0]->getValue();
+        if ($upstream && Text::isCased($word) && !Text::isUpperCase($word) && !Text::isLowerCase($word)) {
+            return null;
+        }
+        $key = Text::key($word);
         return in_array($key, Sequence::PREPOSITIONS, true) ? ($prefixes[$key] ?? null) : null;
     }
 
@@ -157,6 +165,14 @@ final class Analyzer
         ?int $lineageStart = null,
     ): void {
         $inverted = $order->familyLeads();
+        // "de Jesús" belongs to a given name, so it is never a family unit.
+        if (!$inverted) {
+            for ($i = max($boundary, 1); $i < $this->n; ++$i) {
+                if ($this->seq->isReligiousPhrase($i)) {
+                    return;
+                }
+            }
+        }
         if (!$inverted && $this->seq->initialEnd > $boundary) {
             if (!$this->mode->global || $this->seq->dottedInitialEnd > $boundary) {
                 return;
@@ -251,10 +267,8 @@ final class Analyzer
     private function linked(): void
     {
         $s = $this->seq;
+        // Called only when $s->links is not empty.
         $link = array_key_first($s->links);
-        if ($link === null) {
-            return;
-        }
         if ($link === 1) {
             $this->offer(0, ReadingOrder::Undetermined, NameConvention::LinkedSurnames);
 
@@ -335,6 +349,11 @@ final class Analyzer
             }
         }
 
+        // Upstream reads "Ibn Khaldun" or "bin Laden" as middle name and surname.
+        if ($this->mode->upstream) {
+            return;
+        }
+
         for ($i = 1; $i < $n - 1; ++$i) {
             if (!$s->isFiliation($i)) {
                 continue;
@@ -357,13 +376,16 @@ final class Analyzer
     {
         $s = $this->seq;
         $n = $this->n;
-        if (!$s->restoredParticle) {
+        // "de Jesús" closes a religious given name (María Teresa de Jesús) and
+        // is not a surname, so no family reading may end with it.
+        $religious = $s->endsWithReligiousPhrase();
+        if (!$s->restoredParticle && !$religious) {
             $this->mapped(ReadingOrder::GivenFirst, NameConvention::Positional);
         }
 
         // One, two or more family units. Do not enumerate every possible
         // partition of a long sequence. Keep at most four right-hand units.
-        for ($count = 1; $count <= min(4, $n - 1); ++$count) {
+        for ($count = 1; !$religious && $count <= min(4, $n - 1); ++$count) {
             $cut = $n - $count;
             $breaks = $count === 1 ? [] : range($cut + 1, $n - 1);
             $this->offer($cut, ReadingOrder::GivenFirst, $count === 1 ? NameConvention::FinalFamily : NameConvention::MultipleSurnames, $breaks);

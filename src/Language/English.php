@@ -123,6 +123,18 @@ class English implements LanguageInterface
         'rdh' => 'RDH',
         'rdn' => 'RDN',
         'rrt' => 'RRT',
+        // British honours, written after the name ("Sir John Smith KBE").
+        'obe' => 'OBE',
+        'mbe' => 'MBE',
+        'cbe' => 'CBE',
+        'dbe' => 'DBE',
+        'kbe' => 'KBE',
+        'gbe' => 'GBE',
+        'kcb' => 'KCB',
+        'gcb' => 'GCB',
+        'cmg' => 'CMG',
+        'kcmg' => 'KCMG',
+        'gcmg' => 'GCMG',
     ];
 
     public const array SALUTATIONS = [
@@ -155,6 +167,17 @@ class English implements LanguageInterface
         'sir' => 'Sir',
         'his honour' => 'His Honour',
         'her honour' => 'Her Honour',
+        // Titles of several words. A lone "Rear" or "Vice" stays a name.
+        'rear admiral' => 'Rear Admiral',
+        'vice admiral' => 'Vice Admiral',
+        'lt col' => 'Lt. Col.',
+        'lt gen' => 'Lt. Gen.',
+        'maj gen' => 'Maj. Gen.',
+        'brig gen' => 'Brig. Gen.',
+        'vice president' => 'Vice President',
+        'right rev' => 'Right Rev.',
+        'most rev' => 'Most Rev.',
+        'very rev' => 'Very Rev.',
     ];
 
     public const array LASTNAME_PREFIXES = [

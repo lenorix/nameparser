@@ -22,6 +22,13 @@ class German implements LanguageInterface, ConnectorsInterface
         'iii' => 'III',
         'iv' => 'IV',
         'v' => 'V',
+        // Doctorates written after the name ("Max Mustermann, Dr. rer. nat.").
+        'drmed' => 'Dr. med.',
+        'drmeddent' => 'Dr. med. dent.',
+        'drrernat' => 'Dr. rer. nat.',
+        'drrerpol' => 'Dr. rer. pol.',
+        'drjur' => 'Dr. jur.',
+        'drphil' => 'Dr. phil.',
     ];
 
     public const array SALUTATIONS = [
@@ -29,6 +36,16 @@ class German implements LanguageInterface, ConnectorsInterface
         'hr' => 'Herr',
         'frau' => 'Frau',
         'fr' => 'Frau',
+        // Doctorates and professorships of several words ("Dr. med. Hans Müller").
+        'dr med' => 'Dr. med.',
+        'dr med dent' => 'Dr. med. dent.',
+        'dr rer nat' => 'Dr. rer. nat.',
+        'dr rer pol' => 'Dr. rer. pol.',
+        'dr jur' => 'Dr. jur.',
+        'dr phil' => 'Dr. phil.',
+        'dr ing' => 'Dr. Ing.',
+        'prof dr med' => 'Prof. Dr. med.',
+        'prof dr rer nat' => 'Prof. Dr. rer. nat.',
     ];
 
     public const array LASTNAME_PREFIXES = [

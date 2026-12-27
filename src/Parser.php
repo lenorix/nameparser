@@ -76,6 +76,13 @@ class Parser
     private ?array $suffixes = null;
 
     /**
+     * Spaced credentials of the suffix dictionary, for CredentialJoiner.
+     *
+     * @var array{array<int|string, string>, array{pairs: array<string, array<string, string>>, phrases: array<string, list<list<string>>>}}|null
+     */
+    private ?array $spacedCredentials = null;
+
+    /**
      * @var array<int|string, string>|null
      */
     private ?array $salutations = null;
@@ -182,11 +189,13 @@ class Parser
     {
         if ($this->mode === null) {
             $spanish = $portuguese = false;
+            $upstream = ! $this->global;
             foreach ($this->languages as $language) {
                 $spanish = $spanish || $language instanceof Spanish;
                 $portuguese = $portuguese || $language instanceof Portuguese;
+                $upstream = $upstream && ($language instanceof English || $language instanceof German);
             }
-            $this->mode = new Mode($spanish, $portuguese, $this->global);
+            $this->mode = new Mode($spanish, $portuguese, $this->global, $upstream);
         }
 
         return $this->mode;
@@ -267,7 +276,7 @@ class Parser
         $this->assertInputTokenBudget($name);
 
         if (! $this->customMappers || $this->promotedDefaultMappers) {
-            $name = SuffixMapper::joinSpacedCredentials($name, $this->getSuffixes());
+            $name = CredentialJoiner::joinCached($name, $this->getSuffixes(), $this->spacedCredentials);
         }
 
         $plain = $this->parsePlainName($name);
@@ -956,6 +965,7 @@ class Parser
         // Subclasses may replace $languages before calling a config setter.
         $this->prefixes = null;
         $this->suffixes = null;
+        $this->spacedCredentials = null;
         $this->salutations = null;
         $this->connectors = null;
         $this->dictionaryWords = null;
