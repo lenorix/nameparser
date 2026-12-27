@@ -1,0 +1,102 @@
+<?php
+
+namespace Iliaal\NameParser\Structure;
+
+/**
+ * Orthographic cues only. A matching form is never a mandatory assignment.
+ *
+ * @internal
+ */
+final class WordShape
+{
+    // A conservative subset of toneless Pinyin syllable shapes. A shape
+    // alone cannot establish either a language or the role of the word.
+    private const string SYLLABLE = '(?:[zcs]h|[bpmfdtnlgkhjqxrzcswy])?(?:[iuü]?[aeiouü](?:[iuo]|ng?|r)?)';
+
+    public static function syllable(string $word): bool
+    {
+        return preg_match('/\A' . self::SYLLABLE . '\z/iu', $word) === 1;
+    }
+
+    public static function joinedSyllables(string $word): bool
+    {
+        return preg_match('/\A' . self::SYLLABLE . self::SYLLABLE . '\z/iu', $word) === 1
+            && !self::syllable($word);
+    }
+
+    public static function familyAffix(string $word, bool $allowElision = true): bool
+    {
+        if (!$allowElision && preg_match('/^[Dd]/', $word)) {
+            return false;
+        }
+        return preg_match("/\\A(?:Mc|Mac|Fitz|[Od]['’])\\p{L}{2,}\\z/iu", $word) === 1;
+    }
+
+    public static function markedFamily(string $word): bool
+    {
+        return self::familyAffix($word) || self::hyphenated($word);
+    }
+
+    public static function frenchDerivation(string $key): bool
+    {
+        return preg_match('/\A\p{Latin}{2,}(?:ar[dt]|aud|eau|ois|oux|aux)\z/u', $key) === 1;
+    }
+
+    public static function hyphenated(string $word): bool
+    {
+        return preg_match('/\A\p{L}{2,}(?:[-‐‑]\p{L}{2,})+\z/u', $word) === 1;
+    }
+
+    public static function arabicArticle(string $word): bool
+    {
+        return preg_match('/\Aa(?:l|[tdrzsn]|sh|th|dh)-\p{L}/iu', $word) === 1;
+    }
+
+    public static function iberianFamilyHead(string $key): bool
+    {
+        return preg_match('/\A\p{Latin}{2,}(?:[aeiouáéíóú]z|[íú]a)\z/u', $key) === 1;
+    }
+
+    /**
+     * A family name ending in a patronymic suffix (-ez, -es).
+     */
+    public static function patronymicEnding(string $word): bool
+    {
+        return preg_match('/(?:ez|es)\z/u', $word) === 1;
+    }
+
+    /**
+     * A first word that can open a given phrase before a complement, such
+     * as María in "María de los Ángeles": a Latin word ending in -a, or a
+     * stressed final vowel.
+     */
+    public static function givenPhraseOpening(string $word): bool
+    {
+        return preg_match('/\A\p{Latin}+(?:[aeiouáéíóú]a|[áéíóú])\z/u', $word) === 1;
+    }
+
+    /**
+     * A hyphen or apostrophe word whose capitals were chosen by the writer,
+     * such as O'Neill or Smith-Jones.
+     */
+    public static function deliberateCase(string $word): bool
+    {
+        return (strpbrk($word, "-'") !== false || str_contains($word, '’'))
+            && preg_match('/\p{Lu}/u', $word) && preg_match('/\p{Ll}/u', $word);
+    }
+
+    /**
+     * The script of a word's first letter, or null when it is none of those
+     * the analysis distinguishes.
+     */
+    public static function script(string $word): ?string
+    {
+        foreach (['Latin', 'Han', 'Hangul', 'Cyrillic', 'Arabic', 'Devanagari', 'Hebrew', 'Greek', 'Bengali', 'Thai', 'Georgian', 'Armenian'] as $script) {
+            if (preg_match('/\A\p{' . $script . '}/u', $word)) {
+                return $script;
+            }
+        }
+
+        return preg_match('/\A[\p{Katakana}\p{Hiragana}]/u', $word) ? 'Kana' : null;
+    }
+}

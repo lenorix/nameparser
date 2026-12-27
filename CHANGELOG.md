@@ -6,8 +6,37 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Structural property tests draw from the global fixture. The evaluator
+  reports field accuracy, exact surname arrays, lost ties, missing readings,
+  score margins and individual or joint evidence ablations.
+- Bounded surname partitions, mixed-script and unspaced readings, and
+  explicit tie resolution. Calibration keys now include competition between
+  readings.
+- `Parser::multilingual()` and `Parser::analyze()` expose ranked name readings,
+  separate surname connectors, patronymics (`Name::getPatronymic()`), evidence
+  and alternatives. `Interpretation::$order` is a `ReadingOrder`,
+  `Interpretation::$convention` a `NameConvention`, and
+  `NameAnalysis::$evidence` an `EvidenceLevel`. All three are string-backed:
+  `->value` gives the plain string.
+- `Calibration` estimates correctness from local aggregate counts. Run
+  `php tests/Evaluate.php` to measure ranked matches and held-out reliability.
+- Spanish, French, Italian and Portuguese dictionaries for titles, surname
+  particles, suffixes and joint-title connectors.
+
 ### Changed
 
+- Particle grouping now works across case variants. Isolated prepositions
+  with a complement can form a single surname. Dotted initials remain
+  separate from title connectors. Generated tests cover case changes,
+  and ambiguous draws remain available through the exploratory suite.
+- Contextual particle grouping, surname affixes, incomplete names and
+  script changes contribute to the first-ranked interpretation. The evaluator
+  checks annotated surname boundaries when measuring confidence and reports
+  errors at high confidence.
+- Structural cues can change the preferred order and field boundaries in
+  `parse()`. Multilingual mode preserves contextual Persian non-joiners.
 - Parsers configured with exactly one built-in English and one built-in German
   language reuse immutable merged suffix, salutation and surname-prefix
   dictionaries, with separate caches for each precedence order. Retaining
@@ -33,6 +62,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Joint titles preserve a single particle in a shared surname, as in
+  `Sig. e Sig.ra De Luca`.
 - The surname prefix `St` or `St.` renders as `St.` instead of `st.`: `Mary St. John`
   and `MARY ST JOHN` give last name `St. John`, not `st. John`. The same applies
   inside a middle name, as in `Smith, Mary St. Clair`.

@@ -4,14 +4,17 @@ namespace Iliaal\NameParser;
 
 use Iliaal\NameParser\Part\AbstractPart;
 use Iliaal\NameParser\Part\Firstname;
+use Iliaal\NameParser\Part\FirstnamePrefix;
 use Iliaal\NameParser\Part\GivenNamePart;
 use Iliaal\NameParser\Part\Ignored;
 use Iliaal\NameParser\Part\Initial;
 use Iliaal\NameParser\Part\Lastname;
+use Iliaal\NameParser\Part\LastnameConnector;
 use Iliaal\NameParser\Part\LastnamePrefix;
 use Iliaal\NameParser\Part\Middlename;
 use Iliaal\NameParser\Part\MiddlenamePrefix;
 use Iliaal\NameParser\Part\Nickname;
+use Iliaal\NameParser\Part\Patronymic;
 use Iliaal\NameParser\Part\Salutation;
 use Iliaal\NameParser\Part\SalutationConnector;
 use Iliaal\NameParser\Part\Suffix;
@@ -31,6 +34,7 @@ class Name
         'LastnamePrefix' => LastnamePrefix::class,
         'Middlename' => Middlename::class,
         'Nickname' => Nickname::class,
+        'Patronymic' => Patronymic::class,
         'Salutation' => Salutation::class,
         'Suffix' => Suffix::class,
     ];
@@ -39,6 +43,9 @@ class Name
         Salutation::class => 'salutation',
         SalutationConnector::class => 'salutation',
         Firstname::class => 'firstname',
+        FirstnamePrefix::class => 'firstname',
+        LastnameConnector::class => 'lastname',
+        Patronymic::class => 'middlename',
         Initial::class => 'initials',
         Middlename::class => 'middlename',
         MiddlenamePrefix::class => 'middlename',
@@ -606,6 +613,11 @@ class Name
         }
 
         return $nickname;
+    }
+
+    public function getPatronymic(): string
+    {
+        return $this->export('Patronymic');
     }
 
     public function getMiddlename(): string

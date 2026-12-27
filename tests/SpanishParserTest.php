@@ -64,8 +64,12 @@ class SpanishParserTest extends LanguageParserTestCase
             ['Santiago', 'Ramón y Cajal'],
             ['José', 'Ortega y Gasset'],
             ['José María', 'de la Torre y del Río'],
+            ['Félix María', 'de Unamuno Larraza'],
+            ['Miguel', 'de Unamuno y Jugo'],
+            ['Pedro', 'Sánchez Pérez-Castejón'],
             ['Iván', 'Espinosa de los Monteros'],
             ['Iván', 'Espinosa de los Monteros y de Simón'],
+            ['Iván', 'Espinosa de los Monteros de Simón'],
             ['María del Mar', 'Espinosa de los Monteros y de Simón'],
         ] as [$first, $last]) {
             foreach (["$first $last", "$last, $first"] as $input) {

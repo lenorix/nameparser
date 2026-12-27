@@ -3,7 +3,11 @@
 namespace Iliaal\NameParser;
 
 use Iliaal\NameParser\Language\English;
+use Iliaal\NameParser\Language\French;
 use Iliaal\NameParser\Language\German;
+use Iliaal\NameParser\Language\Italian;
+use Iliaal\NameParser\Language\Portuguese;
+use Iliaal\NameParser\Language\Spanish;
 use Iliaal\NameParser\Mapper\AbstractMapper;
 use Iliaal\NameParser\Mapper\FirstnameMapper;
 use Iliaal\NameParser\Mapper\InitialMapper;
@@ -12,6 +16,7 @@ use Iliaal\NameParser\Mapper\MiddlenameMapper;
 use Iliaal\NameParser\Mapper\NicknameMapper;
 use Iliaal\NameParser\Mapper\SalutationMapper;
 use Iliaal\NameParser\Mapper\SuffixMapper;
+use Iliaal\NameParser\Part\AbstractPart;
 use Iliaal\NameParser\Part\Firstname;
 use Iliaal\NameParser\Part\GivenNamePart;
 use Iliaal\NameParser\Part\Ignored;
@@ -20,6 +25,9 @@ use Iliaal\NameParser\Part\Lastname;
 use Iliaal\NameParser\Part\Middlename;
 use Iliaal\NameParser\Part\Salutation;
 use Iliaal\NameParser\Part\Suffix;
+use Iliaal\NameParser\Structure\Mode;
+use Iliaal\NameParser\Structure\Ranking;
+use Iliaal\NameParser\Structure\ScoringWeights;
 
 class Parser
 {
@@ -39,6 +47,9 @@ class Parser
      * @var array<int, LanguageInterface>
      */
     protected array $languages = [];
+
+    private bool $global = false;
+    private ?Mode $mode = null;
 
     /**
      * @var array<string, string>
@@ -155,6 +166,52 @@ class Parser
     }
 
     /**
+     * The ranking mode, read from the configured languages on first use.
+     * Do not call this from a constructor: multilingual() enables $global
+     * after construction.
+     */
+    private function mode(): Mode
+    {
+        if ($this->mode === null) {
+            $spanish = $portuguese = false;
+            foreach ($this->languages as $language) {
+                $spanish = $spanish || $language instanceof Spanish;
+                $portuguese = $portuguese || $language instanceof Portuguese;
+            }
+            $this->mode = new Mode($spanish, $portuguese, $this->global);
+        }
+
+        return $this->mode;
+    }
+
+    public static function multilingual(): self
+    {
+        $parser = new self([new English(), new German(), new Spanish(), new French(), new Italian(), new Portuguese()]);
+        $parser->global = true;
+
+        return $parser;
+    }
+
+    public function analyze(string $name, ScoringWeights $weights = new ScoringWeights()): NameAnalysis
+    {
+        return new NameAnalysis($this->ranking()->rank($this->mapInput($name), $weights));
+    }
+
+    /**
+     * Built per call from the live settings, so a later setter or a
+     * subclass override cannot leave it stale.
+     */
+    private function ranking(): Ranking
+    {
+        return new Ranking(
+            $this->mode(),
+            $this->surnameFirst,
+            $this->customMappers,
+            fn(): array => $this->getLastnamePrefixes(),
+        );
+    }
+
+    /**
      * split full names into the following parts:
      * - prefix / salutation  (Mr., Mrs., etc)
      * - given name / first name
@@ -163,6 +220,11 @@ class Parser
      * - suffix (II, Phd, Jr, etc)
      */
     public function parse(string $name): Name
+    {
+        return $this->ranking()->preferred($this->mapInput($name));
+    }
+
+    private function mapInput(string $name): Name
     {
         // Subclasses can bypass setWhitespace() through the property or getter.
         Text::assertValidWhitespace($this->getWhitespace());
@@ -358,7 +420,8 @@ class Parser
                 }
             }
 
-            return $this->makeName($this->getFirstSegmentParser()->parseNormalizedSegment($surname)->getParts());
+            $parts = $this->getFirstSegmentParser()->parseNormalizedSegment($surname)->getParts();
+            return $this->makeName($this->protectSurnameTail($parts));
         }
 
         $uniformUpper = $this->isUniformUpperInput($surname . ' ' . $given);
@@ -428,12 +491,32 @@ class Parser
             ? $this->getSurnameSegmentParser()
             : $this->getFirstSegmentParser();
 
-        $parts = array_merge(
-            $surnameParser->parseNormalizedSegment($surname)->getParts(),
-            $givenName->getParts(),
-        );
+        $family = $surnameParser->parseNormalizedSegment($surname)->getParts();
+        if ($this->hasGivenNameParts($givenName)) {
+            $family = $this->protectSurnameTail($family);
+        }
+        $parts = array_merge($family, $givenName->getParts());
 
         return $this->makeName($this->promoteSoleGenerationalSuffix($parts));
+    }
+
+    /**
+     * Within an explicit family field an undotted ambiguous abbreviation
+     * has stronger evidence for a name than for a credential.
+     *
+     * @param array<int, AbstractPart|string> $parts
+     * @return array<int, AbstractPart|string>
+     */
+    private function protectSurnameTail(array $parts): array
+    {
+        $last = array_key_last($parts);
+        if ($this->mode()->global && $last !== null && $parts[$last] instanceof Suffix) {
+            $raw = $parts[$last]->getValue();
+            if (!str_contains($raw, '.') && isset(SuffixMapper::NAME_LEANING_KEYS[Text::key($raw)])) {
+                $parts[$last] = new Lastname($raw);
+            }
+        }
+        return $parts;
     }
 
     /**
@@ -965,10 +1048,10 @@ class Parser
             $name = preg_replace($this->normalizePattern($whitespace), ' ', $name) ?? $name;
 
             // Custom edge whitespace becomes spaces only after the first trim().
-            return trim(Text::stripControlChars(trim($name)));
+            return trim(Text::stripControlChars(trim($name), false, $this->mode()->global));
         }
 
-        return trim(Text::stripControlChars($name, true));
+        return trim(Text::stripControlChars($name, true, $this->mode()->global));
     }
 
     private function normalizePattern(string $whitespace): string

@@ -474,9 +474,10 @@ Normalization first collapses the configured whitespace characters to spaces
 control characters. With `setWhitespace('')`, interior tabs are kept inside a
 token instead of separating names: `"John\tSmith"` stays one first-name token,
 whereas the default configuration gives first name `John` and surname `Smith`.
-Leading and trailing tabs are still trimmed. Every Unicode format character
+Leading and trailing tabs are still trimmed. By default every Unicode format character
 (category Cf) is stripped, including bidi controls, zero-width characters such
-as ZWJ and ZWNJ, the soft hyphen, and tag characters. The line and paragraph separators
+as ZWJ and ZWNJ, the soft hyphen, and tag characters. Multilingual mode preserves U+200C only between two
+Arabic-script letters for spellings such as Persian compounds. The line and paragraph separators
 U+2028 and U+2029 become spaces. Invalid UTF-8 is scrubbed using the current
 process-wide `mb_substitute_character()` setting: normally `?`, a configured
 replacement code point, or removal with `'none'`. The parser does not change

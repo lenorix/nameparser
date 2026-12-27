@@ -930,6 +930,7 @@ return [
         'Pëtr',
         'Artëm',
         'Mohammadreza',
+        'D\'Artagnan',
     ],
     'lastnames' => [
         'Espinosa de los Monteros',

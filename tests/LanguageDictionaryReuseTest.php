@@ -188,6 +188,9 @@ class LanguageDictionaryReuseTest extends TestCase
         }
 
         $measure = static function (bool $fresh) use ($contacts, $reused, $languages): int {
+            // Collect cycles left by earlier tests before sampling the heap.
+            // Otherwise a collection inside the loop can yield a negative delta.
+            gc_collect_cycles();
             $names = [];
             $start = memory_get_usage();
             for ($i = 0; $i < 256; $i++) {

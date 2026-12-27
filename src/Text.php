@@ -90,17 +90,25 @@ final class Text
     /**
      * Removes Cc controls and every Cf format character (bidi controls,
      * zero-width characters, soft hyphen, tag characters): none is visible
-     * name content, and each can reorder, hide, or smuggle text. Invalid
+     * name content by default. Multilingual parsing can retain the Persian
+     * non-joiner strictly between Arabic-script letters. Invalid
      * UTF-8 is scrubbed first so the /u pass cannot fail and hand back the
      * unstripped string.
      */
-    public static function stripControlChars(string $text, bool $preserveTab = false): string
+    public static function stripControlChars(string $text, bool $preserveTab = false, bool $preserveArabicJoinControl = false): string
     {
         if (! mb_check_encoding($text, 'UTF-8')) {
             $text = mb_scrub($text, 'UTF-8');
         }
 
         $pattern = $preserveTab ? '/(?!\t)[\p{Cc}\p{Cf}]/u' : '/[\p{Cc}\p{Cf}]/u';
+        if ($preserveArabicJoinControl && str_contains($text, "\u{200C}")) {
+            // Only a ZWNJ flanked by Arabic-script letters has an orthographic
+            // role here. Do not exempt bidi controls or isolated formatting.
+            $join = '(?<=\\p{Arabic})(?<=\\p{L})\\x{200C}(?=\\p{Arabic})(?=\\p{L})(*SKIP)(*F)|';
+            $pattern = '/' . $join . substr($pattern, 1);
+        }
+
         $stripped = preg_replace($pattern, '', $text);
 
         if ($stripped === null) {

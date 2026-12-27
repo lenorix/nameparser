@@ -268,7 +268,9 @@ class SalutationMapper extends AbstractMapper
                 continue;
             }
 
-            if (isset($this->connectors[$this->getKey($part)])) {
+            // The dictionary key strips punctuation. Outside a pair of
+            // titles, a dotted letter belongs to the initial mapper.
+            if (isset($this->connectors[$this->getKey($part)]) && !preg_match('/\A\p{L}\.\z/u', $part)) {
                 $parts[$index] = new Ignored($part);
                 $afterConnector = true;
 
