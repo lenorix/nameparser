@@ -49,6 +49,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Performance
 
+- Standalone confidence assessment splits comma-delimited inputs of up to
+  4,096 bytes with no protected nickname commas in one pass, keeping the bounded
+  tokenizer for longer inputs, protected commas, or a failed split. Assessing
+  64 comma-form names from the NPI fixtures 500 times used median 98.64 instead
+  of 130.84 ms of CPU per 32,000 assessments (25% less; 11 paired samples,
+  AMD EPYC 9V74 Linux x86-64, PHP 8.4.28) with identical confidence notes.
+  Parse/export/confidence together showed no reliable improvement.
+
 - Build the compound credential key index only when a mixed or compound
   join cannot continue with an ordinary dictionary component. Indexes for
   exact built-in English or German dictionaries are shared; differing
@@ -76,6 +84,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - With the default nickname delimiters, `Robert “Bob” Smith` gives nickname
   `Bob` instead of middle name `“Bob”`, as straight quotes already did.
   `getSource()` and confidence notes show the straight quotes.
+- With straight double quotes and a custom nickname pair configured,
+  directly enclosed curly quotes at token boundaries follow the same
+  normalization: `Robert «“Bob”» Smith` gives nickname `Bob` with
+  `«` / `»` configured, rather than retaining the curly quotes in the
+  nickname. Standalone confidence uses the same reading.
 
 ## [1.7.4] - 2026-12-23
 
