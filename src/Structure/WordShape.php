@@ -64,6 +64,17 @@ final class WordShape
     }
 
     /**
+     * A family name that its spelling gives away: -az, -oz or -uz (Díaz,
+     * Muñoz), or an -as plural with the stress on the third syllable from the
+     * end (Cárdenas). The stress mark keeps out given names such as Lucas,
+     * Tomás and Matías, and -iz keeps out Beatriz and Aziz.
+     */
+    public static function hispanicSurnameShape(string $word): bool
+    {
+        return preg_match('/\p{L}{2,}[aou]z\z|[áéíóú][^aeiouáéíóú]{1,2}[aeiou][^aeiouáéíóú]{1,2}as\z/u', $word) === 1;
+    }
+
+    /**
      * A family name ending in a patronymic suffix (-ez, -es).
      */
     public static function patronymicEnding(string $word): bool

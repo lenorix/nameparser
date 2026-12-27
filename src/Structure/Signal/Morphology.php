@@ -57,7 +57,11 @@ final class Morphology implements Signal
             // An -es plural after a preposition is weak unless a separate
             // prefix or script boundary independently supports the cut.
             $nextPrefix = $s->hasArticle($b) && $s->prefixed($b + 1) && !$s->isPostmodifier($b + 1);
-            if ($s->patronymicEnding($b) && (!$s->isPostmodifier($b) || $nextPrefix
+            // One given name and two surnames: the middle word reads as a surname
+            // when its ending says so, as for Pérez, Díaz or Cárdenas.
+            $surnameEnding = $s->patronymicEnding($b)
+                || ($n === 3 && $b === 1 && WordShape::hispanicSurnameShape($s->heads[$b]));
+            if ($surnameEnding && (!$s->isPostmodifier($b) || $nextPrefix
                 || (!$s->hasArticle($b) && $s->changesScript($b + 1)))) {
                 yield Evidence::Ending;
             }

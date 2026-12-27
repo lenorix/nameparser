@@ -107,10 +107,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `María Teresa de Jesús` and `José de Jesús` are a given name only, and
   `José de Jesús de Sousa` has the given name `José de Jesús` and the surname
   `de Sousa`.
-- `García` and `Mejía` before a short particle surname join it like `Pérez`
-  does: `Ana García de Vila` and `Ana Mejía de Vila` give the first name `Ana`
-  and the surname `García de Vila` / `Mejía de Vila`, not `Ana García` and
-  `de Vila`.
+- In the multilingual and Spanish parsers, a middle word whose spelling marks
+  a surname is read as the first surname in a three-word name: `Elena Díaz
+  Brown`, `Lucía Muñoz Brown` and `Elena Cárdenas Brown` give the given name
+  `Elena` or `Lucía` and two surnames, as `Elena Pérez Brown` already did. The
+  words are those ending in `-az`, `-oz` or `-uz`, and `-as` plurals stressed
+  on the third syllable from the end. `Pedro Lucas Brown`, `Ana Matías Brown`,
+  `Ana Beatriz Brown` and `Abdul Aziz Khan` keep a compound given name.
+  `Elena Cardenas Brown` without the accent, and names whose middle word is
+  also a given name (`Lucía Martín Sanz`), are still ambiguous.
+- `Sofía Reyes Del Río` gives the given name `Sofía` and the surnames `Reyes`
+  and `Del Río`, and `Ana García de Vila` gives `Ana`, `García` and `de Vila`,
+  instead of reading `Reyes` or `García` as part of the given name. A surname
+  ending in `-z` (`Ana Pérez de Vila`) or followed by an article phrase
+  (`Ana García de la Cruz`) is still one surname. `Luís Pedro Del Monte` and
+  `Juan Martín del Río` keep their compound given name.
 - In the multilingual and Spanish parsers, `Ana María López` and `Ana Lucía
   López` give the first name `Ana María` and `Ana Lucía`: `María` and `Lucía`
   are no longer taken for surnames. `García`

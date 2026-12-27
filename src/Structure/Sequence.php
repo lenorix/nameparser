@@ -297,20 +297,27 @@ final class Sequence
     /**
      * A preposition may attach to a family head or start the next surname.
      * Look for morphology on either side before using positional defaults.
+     * With $boundaryOnly the question is only whether the head ends a family
+     * block before the preposition, not whether the preposition joins it.
      */
-    public function supportsModifier(int $unit): bool
+    public function supportsModifier(int $unit, bool $boundaryOnly = false): bool
     {
         if ($unit < 1 || !$this->isPostmodifier($unit) || $this->prefixed($unit - 1)
             || $this->changesScript($unit) || WordShape::markedFamily($this->head($unit - 1))) {
             return false;
         }
         $head = $this->heads[$unit - 1];
-        // A family name that is certain on its own: -z, García and Mejía.
-        if (WordShape::iberianFamilyHead($head)) {
+        // -z always carries the preposition. García and Mejía end a family block
+        // before it, but only carry it with a stronger sign.
+        if (WordShape::iberianFamilyHead($head) && (str_ends_with($head, 'z') || $boundaryOnly)) {
             return true;
         }
         if ($this->startsWith($unit, 'da', 'do', 'dos', 'das')) {
             return preg_match('/(?:eira|eiro|[áã]o|[aãe]s)\z/u', $head) === 1;
+        }
+        // "del" is "de el": only an inflected head, not a bare vowel ending, supports it.
+        if ($this->startsWith($unit, 'del') && !WordShape::arabicArticle($head)) {
+            return $boundaryOnly && preg_match('/(?:[ai]d[oa]|os[oa]|es)\z/u', $head) === 1;
         }
         if (!$this->startsWith($unit, 'de') || WordShape::arabicArticle($head)) {
             return false;
@@ -318,6 +325,9 @@ final class Sequence
         // A full prepositional phrase after an inflected head, a
         // participial or adjectival ending, or a stressed complement.
         $complement = $this->heads[$unit];
+        if (WordShape::iberianFamilyHead($head)) {
+            return $this->hasArticle($unit) || preg_match('/[áéíóú]|es\z/u', $complement) === 1;
+        }
         // Before a conjunction the right edge is already fixed. A
         // common vowel ending alone cannot justify moving the left edge.
         $linked = isset($this->links[$unit + 1]);
@@ -332,7 +342,7 @@ final class Sequence
             && !$this->prefixed(0) && !$this->prefixed(1) && !$this->changesScript(1)
             && !WordShape::hyphenated($this->head(0))
             && (!WordShape::markedFamily($this->head(1)) || WordShape::arabicArticle($this->head(1)))
-            && !$this->supportsModifier($unit);
+            && !$this->supportsModifier($unit, true);
     }
 
     public function givenPhraseOpening(): bool

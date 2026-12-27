@@ -115,6 +115,17 @@ class BehaviourGapsTest extends TestCase
         yield 'Lucía is a given name, not a surname' => ['Ana Lucía De la Riva', 'Ana Lucía', '', 'De la Riva'];
         yield 'García is a surname' => ['Ana García Pérez', 'Ana', '', 'García Pérez'];
         yield 'García before a particle phrase' => ['Juan García de la Cruz', 'Juan', '', 'García de la Cruz'];
+        yield 'Díaz is a surname between a given name and another surname' => ['Elena Díaz Brown', 'Elena', '', 'Díaz Brown'];
+        yield 'Muñoz is a surname between a given name and another surname' => ['Lucía Muñoz Brown', 'Lucía', '', 'Muñoz Brown'];
+        yield 'Cárdenas is a surname between a given name and another surname' => ['Elena Cárdenas Brown', 'Elena', '', 'Cárdenas Brown'];
+        yield 'Lucas is a given name' => ['Pedro Lucas Brown', 'Pedro Lucas', '', 'Brown'];
+        yield 'Matías is a given name' => ['Ana Matías Brown', 'Ana Matías', '', 'Brown'];
+        yield 'Beatriz is a given name' => ['Ana Beatriz Brown', 'Ana Beatriz', '', 'Brown'];
+        yield 'Aziz is a given name' => ['Abdul Aziz Khan', 'Abdul Aziz', '', 'Khan'];
+        yield 'Reyes before del Río' => ['Sofía Reyes Del Río', 'Sofía', '', 'Reyes Del Río'];
+        yield 'Reyes before lowercase del Río' => ['Ana Reyes del Río', 'Ana', '', 'Reyes del Río'];
+        yield 'Pedro is a given name before Del Monte' => ['Luís Pedro Del Monte', 'Luís Pedro', '', 'Del Monte'];
+        yield 'Martín is a given name before del Río' => ['Juan Martín del Río', 'Juan Martín', '', 'del Río'];
         yield 'García before a short particle surname' => ['Ana García de Vila', 'Ana', '', 'García de Vila'];
         yield 'Mejía before a short particle surname' => ['Ana Mejía de Vila', 'Ana', '', 'Mejía de Vila'];
         yield 'Pérez before a short particle surname' => ['Ana Pérez de Vila', 'Ana', '', 'Pérez de Vila'];
@@ -188,5 +199,30 @@ class BehaviourGapsTest extends TestCase
 
         $this->assertSame(['Ed', 'Ibn Khaldun', ''], [$multilingual->getFirstname(), $multilingual->getPatronymic(), $multilingual->getLastname()]);
         $this->assertSame(['Ed', 'Ibn', 'Khaldun'], [$default->getFirstname(), $default->getMiddlename(), $default->getLastname()]);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, list<string>}>
+     */
+    public static function surnameSplits(): iterable
+    {
+        yield 'García and a bare particle surname' => ['Ana García de Vila', 'Ana', ['García', 'de Vila']];
+        yield 'Reyes and a particle surname' => ['Sofía Reyes Del Río', 'Sofía', ['Reyes', 'Del Río']];
+        yield 'Cárdenas and a foreign surname' => ['Elena Cárdenas Brown', 'Elena', ['Cárdenas', 'Brown']];
+        yield 'Díaz and a foreign surname' => ['Elena Díaz Brown', 'Elena', ['Díaz', 'Brown']];
+        yield 'a -z surname carries its preposition' => ['Ana Pérez de Vila', 'Ana', ['Pérez de Vila']];
+        yield 'an article phrase is part of the surname' => ['Ana García de la Cruz', 'Ana', ['García de la Cruz']];
+        yield 'a long article phrase is part of the surname' => ['Xiaoyu Díaz de la Guardia', 'Xiaoyu', ['Díaz de la Guardia']];
+    }
+
+    /**
+     * @param list<string> $surnames
+     */
+    #[DataProvider('surnameSplits')]
+    public function testTheSurnamesAreSplitWhereTheNameSplits(string $input, string $first, array $surnames): void
+    {
+        $best = Parser::multilingual()->analyze($input)->best;
+
+        $this->assertSame([$first, $surnames], [$best->name->getFirstname(), $best->surnames], $input);
     }
 }
