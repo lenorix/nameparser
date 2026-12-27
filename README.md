@@ -337,6 +337,8 @@ list entirely (salutations, suffixes, and surname particles), it does not merge
 onto English. `new Parser([new German()])` gives German honorifics and ordinals
 only, not English professional credentials or English particles such as `van`.
 
+`Spanish`, `French`, `Italian` and `Portuguese` dictionaries are also available.
+
 Compose dictionaries when you need both:
 
 ```php
