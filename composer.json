@@ -1,6 +1,6 @@
 {
     "name": "iliaal/nameparser",
-    "description": "Parse a full-name string into its parts. Casing- and credential-aware fork of theiconic/name-parser, tuned for professional/clinician names.",
+    "description": "Parse a full-name string into its parts. Casing- and credential-aware fork of iliaal/nameparser and theiconic/name-parser, tuned for professional/clinician names, better results and more languages.",
     "type": "library",
     "keywords": ["name", "parser", "name-parser", "fullname", "credentials", "humanname"],
     "license": "MIT",
