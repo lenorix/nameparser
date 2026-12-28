@@ -162,8 +162,9 @@ class GeneratedNameTest extends TestCase
         $this->limitTo(1000);
         $this->forAll(...$generators)->then(function (string ...$parts) use ($pattern, $parser): void {
             [$input, $first, $middle, $family] = $pattern->render(...$parts);
+            $expected = array_values(array_slice($parts, 1));
             $result = $parser->analyze($input);
-            $d = new RankingDiagnostic($result, $first, $middle, $family);
+            $d = new RankingDiagnostic($result, $first, $middle, $family, $expected);
             $name = $result->best->name;
             $this->assertSame(
                 [$first, $middle, $family],
@@ -171,25 +172,15 @@ class GeneratedNameTest extends TestCase
                 "$input — $d->failure / $d->component, rank $d->rank, gap $d->gap"
             );
             $this->assertSame($name->toArray(), $parser->parse($input)->toArray(), $input);
-            $expected = array_slice($parts, 1);
             if ($pattern->linked()) {
                 $this->assertSame(['y'], $result->best->connectors, $input);
             }
-            $detail = 'No candidate recovers all surname boundaries.';
-            if ($result->best->surnames !== $expected) {
-                foreach ($result->alternatives as $index => $candidate) {
-                    if ($candidate->surnames === $expected && $candidate->name->getFirstname() === $first
-                        && $candidate->name->getMiddlename() === $middle) {
-                        $detail = sprintf(
-                            'Surname boundaries at #%d. Winner minus expected (%+d): %s',
-                            $index + 2,
-                            $result->best->score - $candidate->score,
-                            json_encode($result->best->difference($candidate), JSON_THROW_ON_ERROR)
-                        );
-                        break;
-                    }
-                }
-            }
+            $detail = $d->rank === null ? 'No candidate recovers all surname boundaries.' : sprintf(
+                'Surname boundaries at #%d. Winner minus expected (%+d): %s',
+                $d->rank,
+                $d->gap,
+                json_encode($d->difference, JSON_THROW_ON_ERROR),
+            );
             $this->assertSame($expected, $result->best->surnames, "$input — $detail");
         });
     }

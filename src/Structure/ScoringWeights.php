@@ -79,6 +79,7 @@ final readonly class ScoringWeights
             Evidence::RomanizedPair => $candidate->link !== null || $candidate->groups === 2 ? 1 : 3,
             Evidence::PossibleFiliationBlock => 3,
             Evidence::BoundedModifier => 2,
+            Evidence::ModifierInPair => 1,
             Evidence::ParallelModifiers => 4,
             Evidence::LinkedModifier => 1,
             Evidence::UnmarkedLink => -2,

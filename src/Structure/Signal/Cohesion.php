@@ -6,6 +6,7 @@ use Iliaal\NameParser\ReadingOrder;
 use Iliaal\NameParser\Structure\Candidate;
 use Iliaal\NameParser\Structure\Evidence;
 use Iliaal\NameParser\Structure\FamilyPartitions;
+use Iliaal\NameParser\Structure\Sequence;
 use Iliaal\NameParser\Structure\Signal;
 use Iliaal\NameParser\Structure\WordShape;
 
@@ -21,8 +22,6 @@ final class Cohesion implements Signal
         if ($c->order === ReadingOrder::Comma && $c->cut !== null && $c->cut >= 3 && count($c->breaks) === 1) {
             yield FamilyPartitions::supported($s, 0, $c->cut, $c->breaks[0]) ? Evidence::GroupedTail : Evidence::UnmarkedGrouping;
         }
-        // A postmodifier is stronger evidence for one surname when
-        // punctuation or a script change already marks its left edge.
         $start = $c->order === ReadingOrder::Comma ? 0 : $b;
         $end = $c->order === ReadingOrder::Comma ? $c->cut : $c->n;
         if ($start !== null && $end === $start + 4 && $c->breaks === [$start + 2]
@@ -30,6 +29,16 @@ final class Cohesion implements Signal
             && ($start !== 1 || !$s->ambiguousFamilyStart($start + 1))
             && !$s->prefixed($start + 2) && $s->isPostmodifier($start + 3)) {
             yield Evidence::ParallelModifiers;
+        } elseif ($start !== null && $end !== null && $end >= $start + 3 && count($c->breaks) === 1
+            && ($c->natural || $c->order === ReadingOrder::Comma)
+            && $this->markedFamilyBoundary($c, $start)) {
+            // Check the two sides of the proposed cut separately. A particle
+            // opening the other surname is never a complement of this one.
+            $split = $c->breaks[0];
+            if (($split === $start + 2 && $s->supportsModifier($start + 1))
+                || ($split === $end - 2 && $s->supportsModifier($end - 1))) {
+                yield Evidence::ModifierInPair;
+            }
         }
         if ($start !== null && $end === $start + 2 && count($c->families) === 1 && !$s->prefixed($start)) {
             $head = $s->heads[$start];
@@ -85,7 +94,13 @@ final class Cohesion implements Signal
                 }
                 return;
             }
-            yield $b === 1 && str_contains($s->head(0), '-') && !$s->prefixed(1) ? Evidence::HyphenCompound : Evidence::Compound;
+            if ($b !== 1 || !str_contains($s->head(0), '-') || $s->prefixed(1)) {
+                yield Evidence::Compound;
+            } elseif (!WordShape::markedFamily($s->head($b)) || !$this->independentPrefix($s, $b + 1)) {
+                // A joined given name marks where the surnames begin. It
+                // cannot join a marked head to an independent family prefix.
+                yield Evidence::HyphenCompound;
+            }
         }
         if ($c->natural && $c->groups >= 3 && count($c->breaks) === 1) {
             if ($c->modifier() !== null) {
@@ -94,6 +109,19 @@ final class Cohesion implements Signal
                 yield FamilyPartitions::supported($s, $b, $c->n, $c->breaks[0]) ? Evidence::GroupedTail : Evidence::UnmarkedGrouping;
             }
         }
+    }
+
+    private function markedFamilyBoundary(Candidate $c, int $start): bool
+    {
+        $s = $c->seq;
+        return $c->order === ReadingOrder::Comma || $s->changesScript($start)
+            || ($start === 1 && WordShape::hyphenated($s->head(0)))
+            || $this->independentPrefix($s, $start);
+    }
+
+    private function independentPrefix(Sequence $s, int $unit): bool
+    {
+        return $s->prefixed($unit) && !$s->isPostmodifier($unit);
     }
 
     private function romanizedPair(Candidate $c, int $b): bool

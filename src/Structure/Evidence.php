@@ -28,6 +28,7 @@ enum Evidence: string
     case IsolatedPrefix = 'A leading particle supports a surname supplied in isolation.';
     case DistinctPrefixes = 'Two distinct prefix chains can introduce separate family names.';
     case BoundedModifier = 'A delimited surname head can take a trailing prepositional phrase.';
+    case ModifierInPair = 'An independent family boundary supports keeping a prepositional complement within one of two surnames.';
     case ArticleBeforeBoundary = 'An article may complete a given block before an independently marked surname.';
     case ParallelModifiers = 'Both surnames have a head followed by a prepositional phrase.';
     case ParallelEndings = 'Parallel surname endings support two separate family units.';

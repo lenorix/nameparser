@@ -8,13 +8,20 @@ final readonly class RankingDiagnostic
 {
     public ?int $rank;
     public ?int $gap;
+    /**
+     * @var array<string, int>|null Winner minus expected, or null if absent.
+     */
+    public ?array $difference;
     public string $failure;
     public string $component;
     public bool $given;
     public bool $family;
     public bool $middle;
 
-    public function __construct(NameAnalysis $analysis, string $given, ?string $middle, string $family)
+    /**
+     * @param list<string>|null $surnames Null leaves the division unspecified, [] requires no surname.
+     */
+    public function __construct(NameAnalysis $analysis, string $given, ?string $middle, string $family, ?array $surnames = null)
     {
         $best = $analysis->best;
         $first = $best->name->getFirstname();
@@ -22,20 +29,23 @@ final readonly class RankingDiagnostic
         $this->given = $first === $given;
         $this->family = $last === $family;
         $this->middle = $middle === null || $middle === $best->name->getMiddlename();
-        $seen = [];
-        $rank = $gap = null;
-        foreach ([$best, ...$analysis->alternatives] as $reading) {
+        $rank = $gap = $difference = null;
+        // Count the actual suggestions shown to the caller. Two readings can
+        // have identical flat fields but different surname boundaries.
+        foreach ([$best, ...$analysis->alternatives] as $index => $reading) {
             $name = $reading->name;
-            $values = [$name->getFirstname(), $middle === null ? null : $name->getMiddlename(), $name->getLastname()];
-            $seen[serialize($values)] = true;
-            if ($values === [$given, $middle, $family]) {
-                $rank = count($seen);
+            if ($name->getFirstname() === $given && $name->getLastname() === $family
+                && ($middle === null || $name->getMiddlename() === $middle)
+                && ($surnames === null || $reading->surnames === $surnames)) {
+                $rank = $index + 1;
                 $gap = $best->score - $reading->score;
+                $difference = $index === 0 ? [] : $best->difference($reading);
                 break;
             }
         }
         $this->rank = $rank;
         $this->gap = $gap;
+        $this->difference = $difference;
         $this->failure = match (true) {
             $rank === 1 => 'hit',
             $rank === null => 'generation',
@@ -44,6 +54,7 @@ final readonly class RankingDiagnostic
         };
         $this->component = match (true) {
             $rank === 1 => 'hit',
+            $this->given && $this->middle && $this->family => 'split',
             ($first === '') !== ($given === '') || ($last === '') !== ($family === '') => 'completeness',
             $first === $family && $last === $given => 'order',
             !$this->middle || $best->name->getPatronymic() !== '' => 'classification',

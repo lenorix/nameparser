@@ -74,6 +74,15 @@ final class RankingRegressionTest extends TestCase
             ['Xin-Yi O’Brien خدابخش', 'Xin-Yi', ['O’Brien', 'خدابخش']],
             ['משה میر حسینی Bar On', 'משה', ['میر حسینی', 'Bar On']],
 
+            // A comma, joined given form, script change or family prefix
+            // independently marks the start of a pair of surnames.
+            ['Pérez de Ayala Le Blanc, Luis María', 'Luis María', ['Pérez de Ayala', 'Le Blanc']],
+            ['Paul-Émile Pereira da Silva 松本', 'Paul-Émile', ['Pereira da Silva', '松本']],
+            ['静 Khoda Bakhsh Álvarez de Sotomayor', '静', ['Khoda Bakhsh', 'Álvarez de Sotomayor']],
+            ['Günther Des Moulins Rodríguez de Castro', 'Günther', ['Des Moulins', 'Rodríguez de Castro']],
+            ['Sung-min Jones-Smith von Neumann', 'Sung-min', ['Jones-Smith', 'von Neumann']],
+            ['Paul-Émile Pérez-Llorca Al Hashimi', 'Paul-Émile', ['Pérez-Llorca', 'Al Hashimi']],
+
             // The preposition can start the first surname or modify its head.
             ["Ángel Gabriel de Sousa y O'Connell", 'Ángel Gabriel', ['de Sousa', "O'Connell"], ['y']],
             ['Ha-jun Espinosa de los Monteros y De la O', 'Ha-jun', ['Espinosa de los Monteros', 'De la O'], ['y']],

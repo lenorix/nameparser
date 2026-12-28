@@ -7,6 +7,8 @@ use Iliaal\NameParser\EvidenceLevel;
 use Iliaal\NameParser\Interpretation;
 use Iliaal\NameParser\NameAnalysis;
 use Iliaal\NameParser\Parser;
+use Iliaal\NameParser\Structure\Evidence;
+use Iliaal\NameParser\Structure\ScoringWeights;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -93,11 +95,46 @@ final class StructuralScoringTest extends TestCase
         self::assertContains(['Gabriela', ['Moreau', 'd’Anjou']], self::splits($analysis));
     }
 
+    public function testModifierInPairResolvesOnlyASupportedCut(): void
+    {
+        $parser = Parser::multilingual();
+        $input = 'Pérez de Ayala Le Blanc, Luis María';
+        $analysis = $parser->analyze($input);
+        self::assertSame(['Pérez de Ayala', 'Le Blanc'], $analysis->best->surnames);
+        self::assertSame(['Pérez', 'de Ayala Le Blanc'], $analysis->alternatives[0]->surnames);
+        self::assertSame(['ModifierInPair' => 1], $analysis->best->difference($analysis->alternatives[0]));
+        self::assertTrue($analysis->ambiguous);
+        $without = $parser->analyze($input, new ScoringWeights([], [Evidence::ModifierInPair]));
+        self::assertSame(0, $without->scoreGap);
+
+        // A plausible modifier alone, or a comma alone, is insufficient.
+        foreach (['Mateo Pérez de Ayala Le Blanc', 'García de Vila Le Blanc, Ana'] as $unmarked) {
+            $result = $parser->analyze($unmarked);
+            foreach ([$result->best, ...$result->alternatives] as $reading) {
+                self::assertNotContains(Evidence::ModifierInPair, $reading->evidence, $unmarked);
+            }
+        }
+        $parallel = $parser->analyze('Pérez de Guzmán González de la Peña, Luis')->best;
+        self::assertContains(Evidence::ParallelModifiers, $parallel->evidence);
+        self::assertNotContains(Evidence::ModifierInPair, $parallel->evidence);
+    }
+
     public function testMarkedHeadSeparatesALaterSurnameInAnotherScript(): void
     {
         $analysis = Parser::multilingual()->analyze('Sofía de los Ángeles O’Connell 王');
         self::assertSame(['Sofía de los Ángeles', ['O’Connell', '王']], [$analysis->best->name->getFirstname(), $analysis->best->surnames]);
         self::assertContains(['Sofía de los Ángeles', ['O’Connell 王']], self::splits($analysis));
+    }
+
+    public function testGivenHyphenDoesNotJoinTwoIndependentlyMarkedSurnames(): void
+    {
+        $parser = Parser::multilingual();
+        $analysis = $parser->analyze('Sung-min Jones-Smith von Neumann');
+        self::assertSame(['Jones-Smith', 'von Neumann'], $analysis->best->surnames);
+        self::assertSame(['Jones-Smith von Neumann'], $analysis->alternatives[0]->surnames);
+        self::assertNotContains(Evidence::HyphenCompound, $analysis->alternatives[0]->evidence);
+        self::assertTrue($analysis->ambiguous);
+        self::assertSame(['Moreau de la Fontaine'], $parser->analyze('Jean-Paul Moreau de la Fontaine')->best->surnames);
     }
 
     public function testScriptChangeSeparatesSurnamesInsteadOfJoiningThem(): void
