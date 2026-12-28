@@ -40,8 +40,9 @@ final class WritingSystem implements Signal
             $word = $s->head(0);
             $length = (int) preg_match_all('/\X/u', $word);
             $cut = (int) preg_match_all('/\X/u', $c->families[0]);
-            if (preg_match('/\A(\p{Han}[ノのヶケ]\p{Han}|\p{Han}+)[\p{Hiragana}\p{Katakana}]+\z/u', $word, $match)) {
-                yield $cut === mb_strlen($match[1], 'UTF-8') ? Evidence::Unspaced : Evidence::OtherSplit;
+            if (preg_match('/\A(\p{Han}[ノのヶケ]\p{Han}|\p{Han}+)[\p{Hiragana}\p{Katakana}\p{Hangul}]+\z/u', $word, $match)
+                || preg_match('/\A(\p{Hangul}+)\p{Han}+\z/u', $word, $match)) {
+                yield $cut === preg_match_all('/\X/u', $match[1]) ? Evidence::Unspaced : Evidence::OtherSplit;
             } elseif ($length === 2) {
                 yield Evidence::ShortSplit;
             } elseif ($cut === min(3, $length - 2)) {

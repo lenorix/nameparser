@@ -22,7 +22,7 @@ final class Orthography implements Signal
         }
         // A self-contained family form can close a preceding given phrase.
         if ($c->mode->global && $c->natural && $b === 2
-            && (($s->isPostmodifier(1) && $s->givenPhraseOpening()) || $s->startsWith(1, 'el', 'al'))
+            && (($s->isPostmodifier(1) && !$s->markedArticleSurname(1) && $s->givenPhraseOpening()) || $s->startsWith(1, 'el', 'al'))
             && !$s->changesScript(1) && !$s->changesScript($b) && !WordShape::hyphenated($s->head(0))
             && WordShape::markedFamily($s->head($b))) {
             yield Evidence::MarkedFamilyStart;

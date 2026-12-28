@@ -26,6 +26,9 @@ final class NameAnalysisTest extends TestCase
         yield 'Han spaced' => ['张 小龙', '小龙', '张', 'family-first'];
         yield 'Han unspaced' => ['陳美玲', '美玲', '陳', 'family-first'];
         yield 'Hangul' => ['김민수', '민수', '김', 'family-first'];
+        yield 'Han to Hangul' => ['南宮준', '준', '南宮', 'family-first'];
+        yield 'Hangul to Han' => ['남궁明', '明', '남궁', 'family-first'];
+        yield 'Han to decomposed Hangul' => ['金민수', '민수', '金', 'family-first'];
         yield 'kana transition' => ['田中さくら', 'さくら', '田中', 'family-first'];
         yield 'comma wins over script' => ['小龙, 张', '张', '小龙', 'comma'];
         yield 'orthography' => ['Nguyễn Thị Lan', 'Thị Lan', 'Nguyễn', 'family-first'];

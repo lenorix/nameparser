@@ -95,6 +95,40 @@ final class StructuralScoringTest extends TestCase
         self::assertContains(['Gabriela', ['Moreau', 'd’Anjou']], self::splits($analysis));
     }
 
+    public function testEvidenceForAnEarlierFamilyBoundaryCanBeRemovedIndependently(): void
+    {
+        $parser = Parser::multilingual();
+        foreach ([
+            ['Maša O’Neill Šušteršič', Evidence::FamilyAffix],
+            ['Lucía García Muñoz', Evidence::Hiatus],
+            ['Marta Pereira da Silva von Neumann', Evidence::SeparatePrefix],
+        ] as [$input, $fact]) {
+            $analysis = $parser->analyze($input);
+            self::assertContains($fact, $analysis->best->evidence, $input);
+            self::assertSame(1, $analysis->scoreGap, $input);
+            self::assertTrue($analysis->ambiguous, $input);
+            $without = $parser->analyze($input, new ScoringWeights([], [$fact]));
+            self::assertSame(0, $without->scoreGap, $input);
+            self::assertSame($analysis->alternatives[0]->surnames, $without->best->surnames, $input);
+        }
+    }
+
+    public function testSupportedCompoundsKeepTheirAlternativeWithoutAContradictoryPenalty(): void
+    {
+        $parser = Parser::multilingual();
+        foreach ([
+            ['Günther Ali Zadeh', Evidence::DescentSuffix, ['Ali Zadeh'], ['Ali', 'Zadeh']],
+            ['Si-woo Espírito Santo dos Santos', Evidence::PostposedAdjective, ['Espírito Santo', 'dos Santos'], ['Espírito Santo dos Santos']],
+        ] as [$input, $fact, $expected, $other]) {
+            $analysis = $parser->analyze($input);
+            self::assertSame($expected, $analysis->best->surnames);
+            self::assertContains($fact, $analysis->best->evidence);
+            self::assertNotContains(Evidence::Detached, $analysis->best->evidence);
+            self::assertNotContains(Evidence::Compound, $analysis->best->evidence);
+            self::assertContains([$analysis->best->name->getFirstname(), $other], self::splits($analysis));
+        }
+    }
+
     public function testModifierInPairResolvesOnlyASupportedCut(): void
     {
         $parser = Parser::multilingual();

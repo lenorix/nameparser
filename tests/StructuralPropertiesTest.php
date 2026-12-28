@@ -82,6 +82,22 @@ final class StructuralPropertiesTest extends TestCase
         }
     }
 
+    public function testIterationMarkCannotBeginAGivenName(): void
+    {
+        $analysis = Parser::multilingual()->analyze('佐々木太郎');
+        self::assertSame(['佐々木'], $analysis->best->surnames);
+        foreach ($analysis->alternatives as $reading) {
+            self::assertFalse(str_starts_with($reading->name->getFirstname(), '々'));
+        }
+    }
+
+    public function testShortRomanizedParticleAlsoAllowsAnIsolatedGivenName(): void
+    {
+        $analysis = Parser::multilingual()->analyze('Do Yun');
+        self::assertSame(['Do Yun'], $analysis->best->surnames);
+        self::assertContains('Do Yun', array_map(static fn($r): string => $r->name->getFirstname(), $analysis->alternatives));
+    }
+
     public function testPairedPatronymicEndingsStaySeparateSurnames(): void
     {
         $r = Parser::multilingual()->analyze('Ana Andersson Jónsdóttir')->best;

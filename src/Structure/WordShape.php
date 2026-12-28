@@ -13,6 +13,8 @@ final class WordShape
     // alone cannot establish either a language or the role of the word.
     private const string SYLLABLE = '(?:[zcs]h|[bpmfdtnlgkhjqxrzcswy])?(?:[iuü]?[aeiouü](?:[iuo]|ng?|r)?)';
 
+    private const string CONSONANT = '[bcdfghjklmnñpqrstvwxyz]';
+
     public static function syllable(string $word): bool
     {
         return preg_match('/\A' . self::SYLLABLE . '\z/iu', $word) === 1;
@@ -52,6 +54,32 @@ final class WordShape
         return preg_match('/\Aa(?:l|[tdrzsn]|sh|th|dh)-\p{L}/iu', $word) === 1;
     }
 
+    public static function postposedAdjective(string $noun, string $adjective): bool
+    {
+        return ($adjective === 'santo' && str_ends_with($noun, 'o'))
+            || ($adjective === 'santa' && str_ends_with($noun, 'a'));
+    }
+
+    public static function descentSuffix(string $stem, string $suffix): bool
+    {
+        return ($suffix === 'زاده' && preg_match('/\A\p{Arabic}+\z/u', $stem))
+            || ($suffix === 'zadeh' && preg_match('/\A\p{Latin}+\z/u', $stem));
+    }
+
+    public static function arabicConstruct(string $first, string $second): bool
+    {
+        return ($first === 'عبد' && str_starts_with($second, 'ال'))
+            || (preg_match('/\A[ʿ’\x27]?abd\z/u', $first) && self::arabicArticle($second))
+            || (preg_match('/\A[ʿ’\x27]?abd[uea]l\z/u', $first) && preg_match('/\A\p{Latin}{2,}\z/u', $second)
+                && !self::familyAffix($second) && !self::patronymicEnding($second) && !self::hispanicSurnameShape($second));
+    }
+
+    public static function derivedModifierHead(string $word): bool
+    {
+        // An adjectival or participial suffix requires a syllabic stem.
+        return preg_match('/[aeiouáéíóú]\p{Latin}*(?:[ai]d[oa]|os[oa]|eir[ao])\z/u', $word) === 1;
+    }
+
     /**
      * A family name ending in -z, or one of the few -ía surnames. Other words
      * ending in -ía or -úa (María, Lucía) are mostly given names, so the
@@ -72,6 +100,30 @@ final class WordShape
     public static function hispanicSurnameShape(string $word): bool
     {
         return preg_match('/\p{L}{2,}[aou]z\z|[áéíóú][^aeiouáéíóú]{1,2}[aeiou][^aeiouáéíóú]{1,2}as\z/u', $word) === 1;
+    }
+
+    /**
+     * A possible stress mark is missing. Require a consonant cluster after
+     * the potential stressed vowel instead of treating every -as alike.
+     */
+    public static function unaccentedPlural(string $word): bool
+    {
+        return preg_match('/\A[a-zñ]*[aeiou]' . self::CONSONANT . '{2}[aeiou]' . self::CONSONANT . '{1,2}as\z/u', $word) === 1;
+    }
+
+    /**
+     * Two vowel nuclei with a dense medial cluster. A final -in needs
+     * a closed stem followed by a stop, while -o alone is too common
+     * to use with a simple two-consonant sequence.
+     */
+    public static function compactFamilyHead(string $word): bool
+    {
+        return preg_match('/\A' . self::CONSONANT . '*[aeiou](?:[lmnsr][bdpt][ií]n|' . self::CONSONANT . '{3}o)\z/u', $word) === 1;
+    }
+
+    public static function zEnding(string $word): bool
+    {
+        return preg_match('/\A\p{Latin}{2,}[aeounáéóú]z(?:[-‐‑]\p{Latin}{2,})*\z/u', $word) === 1;
     }
 
     /**

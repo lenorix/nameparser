@@ -50,9 +50,22 @@ final class Morphology implements Signal
             yield Evidence::ArabicArticle;
         }
         if ($c->natural && $c->iberian && $c->groups === 2) {
-            if ($n === 3 && !$s->prefixed($b) && !str_contains($s->head($n - 1), '-')
-                && $s->patronymicEnding($n - 1) && WordShape::iberianFamilyHead($s->heads[$b]) && str_ends_with($s->heads[$b], 'a')) {
-                yield Evidence::Hiatus;
+            if ($n === 3 && count($c->families) === 2 && !$s->prefixed($b) && !$s->prefixed($b + 1)) {
+                $head = $s->heads[$b];
+                $last = $s->heads[$b + 1];
+                $hint = self::familyTie($c, $head, $last);
+                if ($hint !== null) {
+                    yield $hint;
+                }
+                if ($c->mode->global && WordShape::familyAffix($head, false)
+                    && !$s->changesScript($b) && !$s->changesScript($b + 1) && !WordShape::hyphenated($s->head(0))) {
+                    yield Evidence::FamilyAffix;
+                }
+                if (WordShape::iberianFamilyHead($head) && str_ends_with($head, 'a')
+                    && ($s->patronymicEnding($b + 1) || WordShape::markedFamily($last)
+                        || WordShape::iberianFamilyHead($last) || str_ends_with($last, 'z'))) {
+                    yield Evidence::Hiatus;
+                }
             }
             // An -es plural after a preposition is weak unless a separate
             // prefix or script boundary independently supports the cut.
@@ -71,5 +84,27 @@ final class Morphology implements Signal
             || (!$s->prefixed($b) && $s->patronymicEnding($b) && $c->link !== null && $b < $c->link - 1 && $s->isPostmodifier($b + 1))) {
             yield Evidence::ModifierEnding;
         }
+    }
+
+    // Only three independent heads compete here. A hyphen on the last
+    // head or the shape of the opening alone never settles the middle.
+    private static function familyTie(Candidate $c, string $head, string $last): ?Evidence
+    {
+        $s = $c->seq;
+        if (!$c->mode->spanish || $s->prefixed(0) || $c->link !== null || $s->changesScript(2)
+            || !preg_match('/\A\p{Latin}{2,}a\z/u', $s->heads[0])) {
+            return null;
+        }
+        if (!$s->givenPhraseOpening() && WordShape::unaccentedPlural($head)) {
+            return Evidence::UnaccentedPlural;
+        }
+        if (!WordShape::zEnding($last)) {
+            return null;
+        }
+        if (str_ends_with($head, 'nz') && WordShape::zEnding($head)) {
+            return Evidence::PairedZEndings;
+        }
+
+        return WordShape::compactFamilyHead($head) ? Evidence::CompactFamilyHead : null;
     }
 }

@@ -30,7 +30,7 @@ final class Sequence
     /**
      * Particles after which a unit can also be read as starting a new surname.
      */
-    private const array DETACHABLE_PARTICLES = ['ben', 'van', 'al', 'el', 'bar', 'san'];
+    private const array DETACHABLE_PARTICLES = ['ben', 'van', 'al', 'el', 'bar', 'בר', 'san'];
 
     /**
      * Alternative groupings generated per input, beyond the first reading.
@@ -63,7 +63,7 @@ final class Sequence
 
     private const array FILIATION = ['ibn', 'bin', 'bint', 'binti', 'بن', 'ابن', 'بنت'];
 
-    private const array FAMILY_PARTICLES = ['san', 'santa', 'santo', 'al', 'el', 'آل', 'ال', 'בן', 'בת', 'ابو', 'أبو', 'abu', 'ben', 'bar', 'pour', 'auf'];
+    private const array FAMILY_PARTICLES = ['san', 'santa', 'santo', 'al', 'el', 'آل', 'ال', 'בן', 'בת', 'בר', 'ابو', 'أبو', 'abu', 'ben', 'bar', 'pour', 'auf'];
 
     /**
      * @var list<non-empty-list<int>>
@@ -111,12 +111,12 @@ final class Sequence
      */
     public function alternatives(array $prefixes): iterable
     {
-        if (!$this->global || $this->links !== [] || $this->invertedAt !== null) {
+        if (!$this->global || $this->links !== []) {
             return;
         }
         // An initial capital can be sentence case on a family particle.
         // Generate a second grouping without losing the two-field reading.
-        if (count($this->units) === 2 && !$this->initialEnd && !$this->prefixed(0) && !$this->prefixed(1)
+        if ($this->invertedAt === null && count($this->units) === 2 && !$this->initialEnd && !$this->prefixed(0) && !$this->prefixed(1)
             && isset($prefixes[$this->heads[0]]) && !$this->changesScript(1)
             && $this->base->getSalutation() === '' && $this->base->getSuffix() === '') {
             $prefix = $this->uniform ? $prefixes[$this->heads[0]] : $this->head(0);
@@ -127,11 +127,15 @@ final class Sequence
         }
         $remaining = self::MAX_DETACHED_VARIANTS;
         foreach ($this->units as $index => $unit) {
-            if (!$index || count($unit) !== 2) {
+            if (!$index || count($unit) < 2) {
                 continue;
             }
-            $raw = $this->parts[$unit[0]]->getValue();
-            if (!in_array(Text::key($raw), self::DETACHABLE_PARTICLES, true)) {
+            $key = Text::key($this->parts[$unit[0]]->getValue());
+            // An agreeing adjective may belong to the preceding noun.
+            // Keep the original grouping too, including in comma order.
+            $adjective = WordShape::postposedAdjective($this->heads[$index - 1], $key)
+                && ($this->invertedAt === null || $index < $this->invertedAt);
+            if (!$adjective && ($this->invertedAt !== null || count($unit) !== 2 || !in_array($key, self::DETACHABLE_PARTICLES, true))) {
                 continue;
             }
             $variant = self::read($this->base, true, $unit[0]);
@@ -268,7 +272,7 @@ final class Sequence
      */
     private static function isLeadingParticle(string $key, string $raw, AbstractPart $next, int $partCount): bool
     {
-        return (in_array($key, self::PREPOSITIONS, true) || in_array($key, ['van', 'von'], true))
+        return (in_array($key, self::PREPOSITIONS, true) || in_array($key, ['van', 'von', 'آل'], true))
             && ($partCount === 2 || !WordShape::syllable($raw) || !WordShape::syllable($next->getValue()));
     }
 
@@ -307,6 +311,18 @@ final class Sequence
             return false;
         }
         $head = $this->heads[$unit - 1];
+        if ($boundaryOnly && $unit === 2 && count($this->units) === 3 && $this->hasArticle($unit)) {
+            // A common vowel ending alone shouldn't absorb a second given
+            // word into an otherwise complete article-bearing surname.
+            if (WordShape::arabicConstruct($this->heads[0], $head)) {
+                return false;
+            }
+            if (($this->givenPhraseOpening() || str_ends_with($this->heads[0], 'ão') || mb_strlen($head) <= 2)
+                && !WordShape::iberianFamilyHead($head) && !$this->patronymicEnding($unit - 1)
+                && !WordShape::derivedModifierHead($head)) {
+                return false;
+            }
+        }
         // -z always carries the preposition. García and Mejía end a family block
         // before it, but only carry it with a stronger sign.
         if (WordShape::iberianFamilyHead($head) && (str_ends_with($head, 'z') || $boundaryOnly)) {
@@ -331,9 +347,28 @@ final class Sequence
         // Before a conjunction the right edge is already fixed. A
         // common vowel ending alone cannot justify moving the left edge.
         $linked = isset($this->links[$unit + 1]);
-        return (!$linked && $this->hasArticle($unit) && preg_match('/(?:[ao]s|[^aeiouáéíóú]o)\z/u', $head))
+        return ((!$linked || $this->modifierBeforePrefix($unit)) && $this->hasArticle($unit) && preg_match('/(?:[ao]s|[^aeiouáéíóú]o)\z/u', $head))
             || preg_match('/(?:[ai]d[oa]|os[oa]|es)\z/u', $head) === 1
             || (!$this->hasArticle($unit) && preg_match('/[áéíóú]/u', $complement) && mb_strlen($complement) > 2);
+    }
+
+    /**
+     * The next prefix supplies a right edge. Require separate evidence on
+     * the left as well: derivational morphology or a change from a romanized
+     * block with vowel-length marks to an article-bearing Romance phrase.
+     */
+    public function modifierBeforePrefix(int $unit): bool
+    {
+        if ($unit < 2 || !$this->isPostmodifier($unit) || !$this->prefixed($unit + 1)
+            || $this->prefixed($unit - 1) || $this->changesScript($unit)) {
+            return false;
+        }
+        $head = $this->heads[$unit - 1];
+        if ($this->startsWith($unit, 'da', 'do', 'dos', 'das')) {
+            return preg_match('/eir[ao]\z/u', $head) === 1;
+        }
+        return $this->hasArticle($unit) && (WordShape::derivedModifierHead($head)
+            || (preg_match('/[āēīōū]/u', $this->heads[$unit - 2]) && preg_match('/\A[a-z]+[ao]s?\z/u', $head)));
     }
 
     public function ambiguousFamilyStart(int $unit): bool
@@ -348,6 +383,12 @@ final class Sequence
     public function givenPhraseOpening(): bool
     {
         return WordShape::givenPhraseOpening($this->heads[0]);
+    }
+
+    public function markedArticleSurname(int $unit): bool
+    {
+        return $this->isPostmodifier($unit) && $this->hasArticle($unit)
+            && WordShape::markedFamily($this->head($unit));
     }
 
     public function patronymicEnding(int $unit): bool

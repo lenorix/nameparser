@@ -24,6 +24,19 @@ final class Cohesion implements Signal
         }
         $start = $c->order === ReadingOrder::Comma ? 0 : $b;
         $end = $c->order === ReadingOrder::Comma ? $c->cut : $c->n;
+        if ($c->mode->global && $start !== null && $end !== null && $end >= $start + 2 && $c->link === null) {
+            $left = $start;
+            foreach ([...$c->breaks, $end] as $right) {
+                if ($right === $left + 2 && !$s->prefixed($left) && !$s->prefixed($left + 1)) {
+                    if (WordShape::postposedAdjective($s->heads[$left], $s->heads[$left + 1])) {
+                        yield Evidence::PostposedAdjective;
+                    } elseif (WordShape::descentSuffix($s->heads[$left], $s->heads[$left + 1])) {
+                        yield Evidence::DescentSuffix;
+                    }
+                }
+                $left = $right;
+            }
+        }
         if ($start !== null && $end === $start + 4 && $c->breaks === [$start + 2]
             && !$s->prefixed($start) && $s->isPostmodifier($start + 1)
             && ($start !== 1 || !$s->ambiguousFamilyStart($start + 1))
@@ -77,7 +90,8 @@ final class Cohesion implements Signal
             if (!$s->isPostmodifier($b + 1)) {
                 yield Evidence::UnmarkedLink;
             } elseif (!$s->prefixed($b) && !$s->ambiguousFamilyStart($b + 1)
-                && (!$s->startsWith($b + 1, 'do', 'da', 'dos', 'das') || $s->patronymicEnding($b))) {
+                && (!$s->startsWith($b + 1, 'do', 'da', 'dos', 'das') || $s->patronymicEnding($b)
+                    || $s->supportsModifier($b + 1))) {
                 yield Evidence::LinkedModifier;
             }
         }

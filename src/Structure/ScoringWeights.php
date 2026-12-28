@@ -82,6 +82,8 @@ final readonly class ScoringWeights
             Evidence::ModifierInPair => 1,
             Evidence::ParallelModifiers => 4,
             Evidence::LinkedModifier => 1,
+            Evidence::PostposedAdjective => 2,
+            Evidence::DescentSuffix => 2,
             Evidence::UnmarkedLink => -2,
             Evidence::HyphenCompound => 1,
             Evidence::Compound => -1,
@@ -99,6 +101,8 @@ final readonly class ScoringWeights
             Evidence::GivenAffiliation => -2,
             Evidence::ArabicArticle => 3,
             Evidence::Hiatus => 1,
+            Evidence::FamilyAffix => 1,
+            Evidence::CompactFamilyHead, Evidence::PairedZEndings, Evidence::UnaccentedPlural => 0,
             Evidence::Ending => 2,
             Evidence::ModifierEnding => 1,
             // Signal\Orthography

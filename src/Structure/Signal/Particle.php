@@ -30,7 +30,8 @@ final class Particle implements Signal
         }
         // A joined given form already has a plausible closing edge.
         // Do not reward extending it over another preposition by default.
-        $open = $b > 1 && !$s->changesScript(1) && !WordShape::hyphenated($s->head(0));
+        $open = $b > 1 && !$s->changesScript(1) && !WordShape::hyphenated($s->head(0))
+            && !$s->markedArticleSurname(1);
         if ($c->mode->global && $b === 2 && $open && $s->startsWith(1, 'el', 'al')
             && ($s->changesScript($b) || $s->prefixed($b) || WordShape::markedFamily($s->head($b))
                 || ($c->groups === 2 && $s->isPostmodifier($b + 1)))) {
@@ -80,13 +81,19 @@ final class Particle implements Signal
         }
         if ($c->link !== null && $b === $c->link - 1 && $s->prefixed($b) && $s->prefixed($c->link)
             && !($b === 2 && str_contains($s->head(0), '-') && $s->isPostmodifier($b))
-            && $s->hasArticle($b) === $s->hasArticle($c->link)) {
+            && $s->hasArticle($b) === $s->hasArticle($c->link) && !$s->modifierBeforePrefix($b)) {
             yield Evidence::Parallel;
         }
     }
 
     private function startsNewSurname(Sequence $s, int $modifier): bool
     {
+        if ($s->modifierBeforePrefix($modifier) && $s->hasArticle($modifier + 1)) {
+            return true;
+        }
+        if ($s->startsWith($modifier, 'da', 'do', 'dos', 'das')) {
+            return $s->modifierBeforePrefix($modifier);
+        }
         if (!$s->startsWith($modifier, 'de', 'del')) {
             return false;
         }

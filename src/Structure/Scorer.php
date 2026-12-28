@@ -63,6 +63,10 @@ final readonly class Scorer
         Evidence::GivenAffiliation->name => [Evidence::ArticleBeforeBoundary->name],
         // Both cues support the same earlier split.
         Evidence::Ending->name => [Evidence::Hyphen->name],
+        // The adjective explains both the grouping and the detached particle.
+        Evidence::PostposedAdjective->name => [Evidence::Detached->name, Evidence::Compound->name,
+            Evidence::CompoundPair->name, Evidence::UnmarkedGrouping->name],
+        Evidence::DescentSuffix->name => [Evidence::Compound->name, Evidence::CompoundPair->name, Evidence::UnmarkedGrouping->name],
         // A single marked head should not supply multiple bonuses, and its
         // visible marker already supplies the closing edge.
         Evidence::AffixedSurname->name => [Evidence::MarkedFamilyStart->name, Evidence::Hyphen->name, Evidence::CompletePhrase->name],

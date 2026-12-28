@@ -4,6 +4,7 @@ namespace Iliaal\NameParser;
 
 use Iliaal\NameParser\Structure\Boundary;
 use Iliaal\NameParser\Structure\Evidence;
+use Iliaal\NameParser\Structure\WordShape;
 
 final readonly class NameAnalysis
 {
@@ -24,7 +25,7 @@ final readonly class NameAnalysis
     public EvidenceLevel $evidence;
     public ?int $scoreGap;
     public int $closeAlternatives;
-    private string $structure;
+    private string $calibrationKey;
 
     /**
      * @param non-empty-list<Interpretation> $ranked
@@ -55,19 +56,74 @@ final readonly class NameAnalysis
             $notes[] = $note;
         }
         $this->notes = $notes;
-        $this->structure = $this->structure();
+        // Snapshot the grouping before a caller can edit a reading's Name.
+        $margin = match (true) {
+            $this->scoreGap === null => 'only',
+            $this->scoreGap === 0 => 'tie',
+            $this->hasSeveralCloseDivisions() => 'crowded',
+            $this->scoreGap <= 2 => 'close',
+            default => 'clear',
+        };
+        $tail = $this->contestedFamilyTail();
+        $decision = $tail === null ? $best->convention->value : 'family-boundary';
+        $this->calibrationKey = implode('/', ['v4', $decision, $this->evidence->value, $margin, $tail ?? $this->structure()]);
     }
 
     public function calibrationKey(): string
     {
-        $margin = match (true) {
-            $this->scoreGap === null => 'only',
-            $this->scoreGap === 0 => 'tie',
-            $this->closeAlternatives > 1 => 'crowded',
-            $this->scoreGap <= 2 => 'close',
-            default => 'clear',
-        };
-        return implode('/', ['v4', $this->best->convention->value, $this->evidence->value, $margin, $this->structure]);
+        return $this->calibrationKey;
+    }
+
+    private function hasSeveralCloseDivisions(): bool
+    {
+        if ($this->closeAlternatives < 2) {
+            return false;
+        }
+        // The mapped and structural readings can differ just in the case
+        // of a particle. They still propose the same division of the input.
+        $division = static fn(Interpretation $reading): array => array_map(mb_strtolower(...), [
+            $reading->name->getFirstname(),
+            $reading->name->getMiddlename(),
+            $reading->name->getPatronymic(),
+            $reading->name->getLastname(),
+            ...$reading->surnames,
+        ]);
+        $first = $division($this->alternatives[0]);
+        for ($i = 1; $i < $this->closeAlternatives; ++$i) {
+            if ($division($this->alternatives[$i]) !== $first) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // A weak tie-break can reverse these two readings without changing
+    // the available evidence about the final word. Calibrate the decision
+    // across both winners, not just the cases where the hint fired.
+    private function contestedFamilyTail(): ?string
+    {
+        if ($this->scoreGap !== 0) {
+            return null;
+        }
+        $single = $this->best;
+        $earlier = $this->alternatives[0];
+        if ($single->boundaries === [Boundary::GivenFamily, Boundary::BetweenSurnames]) {
+            [$single, $earlier] = [$earlier, $single];
+        }
+        // The earlier cut may start either two surnames or one compound.
+        if ($single->boundaries !== [Boundary::GivenBlock, Boundary::GivenFamily]
+            || ($earlier->boundaries[0] ?? null) !== Boundary::GivenFamily) {
+            return null;
+        }
+
+        $tail = mb_strtolower($single->name->getLastname());
+        if (WordShape::hyphenated($tail)) {
+            $stem = preg_split('/[-‐‑]/u', $tail, 2)[0] ?? '';
+            return WordShape::patronymicEnding($stem) ? 'patronymic-tail' : 'hyphenated-tail';
+        }
+
+        return WordShape::familyAffix($tail) ? 'affixed-tail' : 'plain-tail';
     }
 
     // Use only observable structure, never the spelling or the originating
@@ -81,12 +137,20 @@ final readonly class NameAnalysis
         $facts = $best->evidence;
         $edges = $best->boundaries;
         if ($best->convention === NameConvention::Unspaced) {
-            $length = preg_match_all('/\X/u', $best->name->getLastname() . $best->name->getFirstname());
+            $family = $best->name->getLastname();
+            $given = $best->name->getFirstname();
+            if (WordShape::script($family) !== WordShape::script($given)) {
+                return 'script-transition';
+            }
+            $length = preg_match_all('/\X/u', $family . $given);
             return $length === 3 ? 'short' : 'extended';
         }
         if ($best->convention === NameConvention::Partial) {
             return match (true) {
                 in_array(Evidence::EmptyField, $facts, true) => 'delimited',
+                in_array(Evidence::ArticleGiven, $facts, true)
+                    || in_array(Evidence::ContractedGiven, $facts, true)
+                    || in_array(Evidence::ArticleCompound, $facts, true) => 'given-phrase',
                 $best->surnames !== [] => 'family-only',
                 $edges === [] => 'single',
                 default => 'given-only',

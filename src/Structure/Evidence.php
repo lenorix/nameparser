@@ -7,7 +7,7 @@ enum Evidence: string
     case JoinedBeforeFiliation = 'A hyphenated given form ends before a filiation group.';
     case InternalModifier = 'An unprefixed family head takes a prepositional or elided complement.';
     case IsolatedFamilyForm = 'A family affix, prefix or modified patronymic supports a surname supplied alone.';
-    case ArticleCompound = 'An assimilated Arabic article supports a compound given reading.';
+    case ArticleCompound = 'An Arabic construct or assimilated article supports a compound given reading.';
     case AffixedSurname = 'A marked family head precedes a separate surname in another script.';
     case MixedGiven = 'The given block includes a script change that could mark an earlier family boundary.';
     case MixedFamily = 'One surname crosses a change of script between independent heads.';
@@ -68,6 +68,8 @@ enum Evidence: string
     case ShorterSecondPrefix = 'A shorter preposition group may start a second surname after an article-bearing modifier.';
     case Parallel = 'Parallel prepositional phrases can mark the two linked surnames.';
     case LinkedModifier = 'A particle phrase can modify the surname before the connector.';
+    case PostposedAdjective = 'An agreeing adjective closes the family head before a separate prefix or the end of the block.';
+    case DescentSuffix = 'A separate patronymic suffix completes the preceding family stem.';
     case UnmarkedLink = 'An unmarked compound before the link is less certain.';
     case HyphenCompound = 'A hyphenated given name may precede a compound surname.';
     case Compound = 'No independent cue supports combining these heads as one surname.';
@@ -81,7 +83,11 @@ enum Evidence: string
     case Lineage = 'A filiation particle introduces a parent name.';
     case GivenAffiliation = 'The given block absorbs a possible affiliation marked by an article and a suffix.';
     case ArabicArticle = 'A hyphenated Arabic article may complete the given name.';
-    case Hiatus = 'A stressed hiatus before a patronymic ending weakly supports two surnames.';
+    case FamilyAffix = 'A family affix on the middle word supports starting a pair of surnames there.';
+    case CompactFamilyHead = 'After an -a opening, a compact consonant cluster before a z-ending family form breaks a tie in favor of two surnames.';
+    case PairedZEndings = 'After an -a opening, an -nz head and a second z-ending family form favor separate surnames in a tie.';
+    case UnaccentedPlural = 'A possible unaccented plural in -as after a consonant plus -a favors an earlier family boundary in a tie.';
+    case Hiatus = 'A family head ending in hiatus is followed by an independently marked surname.';
     case Ending = 'A surname-like ending supports the earlier boundary.';
     case ModifierEnding = 'A patronymic ending precedes the modifying phrase.';
     case Capitals = 'A transition to capitals suggests a family boundary.';

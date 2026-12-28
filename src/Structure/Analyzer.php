@@ -23,11 +23,12 @@ final class Analyzer
     /**
      * A single word that may hide a family and a given name with no delimiter:
      * 2 to 6 Han characters, 2 to 5 Hangul syllables (precomposed, or written
-     * as jamo) or a Han family block followed by up to 6 kana. The family
-     * block can embed a linking kana (ノ, の, ヶ, ケ).
+     * as jamo), adjacent Han and Hangul blocks, or a Han family block
+     * followed by up to 6 kana. The family block can embed a linking kana.
      */
     private const string UNSPACED_HAN = '\p{Han}{2,6}';
-    private const string UNSPACED_HANGUL = '(?:[\x{AC00}-\x{D7A3}]|[\x{1100}-\x{1112}][\x{1161}-\x{1175}][\x{11A8}-\x{11C2}]?){2,5}';
+    private const string HANGUL = '(?:[\x{AC00}-\x{D7A3}]|[\x{1100}-\x{1112}][\x{1161}-\x{1175}][\x{11A8}-\x{11C2}]?)';
+    private const string UNSPACED_HANGUL = self::HANGUL . '{2,5}|\p{Han}{1,2}' . self::HANGUL . '{1,3}|' . self::HANGUL . '{1,2}\p{Han}{1,3}';
     private const string UNSPACED_HAN_KANA = '(?:\p{Han}{1,3}|\p{Han}[ノのヶケ]\p{Han})[\p{Hiragana}\p{Katakana}]{1,6}';
     private const string UNSPACED_NAME = '/\A(?:' . self::UNSPACED_HAN . '|' . self::UNSPACED_HANGUL . '|' . self::UNSPACED_HAN_KANA . ')\z/u';
 
@@ -126,8 +127,12 @@ final class Analyzer
         ));
         $caseHint = static fn(Interpretation $r): bool => in_array(Evidence::LeadingCapitals, $r->evidence, true)
             || in_array(Evidence::Capitals, $r->evidence, true);
+        $familyHint = static fn(Interpretation $r): bool => in_array(Evidence::CompactFamilyHead, $r->evidence, true)
+            || in_array(Evidence::PairedZEndings, $r->evidence, true)
+            || in_array(Evidence::UnaccentedPlural, $r->evidence, true);
         return ($negative($a) <=> $negative($b))
             ?: (($a->convention === NameConvention::Unspaced) <=> ($b->convention === NameConvention::Unspaced))
+            ?: ($familyHint($b) <=> $familyHint($a))
             ?: ($caseHint($b) <=> $caseHint($a));
     }
 
@@ -295,6 +300,12 @@ final class Analyzer
         }
         if ($base->getFirstname() !== '') {
             $this->offer(0, ReadingOrder::Undetermined, NameConvention::Partial);
+            // A short particle can also be the first syllable of a
+            // romanized given name. Keep the surname reading in contention.
+            if ($this->mode->global && count($s->units[0]) === 2
+                && WordShape::syllable($s->particles[$s->units[0][0]] ?? '') && WordShape::syllable($s->head(0))) {
+                $this->offer(1, ReadingOrder::Undetermined, NameConvention::Partial);
+            }
         } else {
             $this->offer(1, ReadingOrder::Undetermined, NameConvention::Partial);
         }
@@ -308,6 +319,9 @@ final class Analyzer
         preg_match_all('/\X/u', $word, $clusters);
         $length = count($clusters[0]);
         for ($i = 1; $i <= min($length - 1, 3); ++$i) {
+            if ($clusters[0][$i] === '々') {
+                continue;
+            }
             $family = implode('', array_slice($clusters[0], 0, $i));
             $given = implode('', array_slice($clusters[0], $i));
             $parts = [];
