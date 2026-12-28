@@ -17,6 +17,9 @@ phpunit.xml
 .plan/
 .worktrees
 
+# macos
+.DS_Store
+
 # ai-boost:skills:start
 /.agents/skills/ponytail
 /.agents/skills/ponytail-audit
