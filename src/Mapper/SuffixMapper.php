@@ -2,6 +2,7 @@
 
 namespace Iliaal\NameParser\Mapper;
 
+use Iliaal\NameParser\CredentialJoiner;
 use Iliaal\NameParser\Language\English;
 use Iliaal\NameParser\Language\German;
 use Iliaal\NameParser\Part\AbstractPart;
@@ -12,6 +13,7 @@ use Iliaal\NameParser\Text;
 
 /**
  * @phpstan-import-type PartArray from AbstractMapper
+ * @phpstan-import-type CredentialMemo from CredentialJoiner
  */
 class SuffixMapper extends AbstractMapper
 {
@@ -73,6 +75,13 @@ class SuffixMapper extends AbstractMapper
      * The first byte of each separator splitJoin() accepts: slash, hyphen, en dash.
      */
     private const string JOIN_BYTES = "/-\xE2";
+
+    /**
+     * Shared cache for callers without a parser of their own.
+     *
+     * @var CredentialMemo
+     */
+    private static ?array $spacedCredentials = null;
 
     /**
      * @var array<string, string>
@@ -362,6 +371,25 @@ class SuffixMapper extends AbstractMapper
         }
 
         return true;
+    }
+
+    /**
+     * Rewrites "Ph. D." to "Ph.D.", so a two-word abbreviation written with a
+     * space is one token, as it is without one. Only dictionary credentials whose
+     * rendered form shows two words, at least one of them longer than a letter,
+     * qualify: PhD, RPh and LAc, but not MD, since "M. D." may be initials. A
+     * word needs its period unless it is all consonants: "Ph" is no name, but the
+     * "Ed" of a configured EdD is. The first word of the text is never rewritten,
+     * and only credentials may follow the pair in its comma segment: in
+     * "John PH D Smith" the letters are initials.
+     *
+     * @internal Shared by Parser and Confidence.
+     *
+     * @param  array<int|string, string>  $suffixes
+     */
+    public static function joinSpacedCredentials(string $text, array $suffixes): string
+    {
+        return CredentialJoiner::joinCached($text, $suffixes, self::$spacedCredentials);
     }
 
     /**

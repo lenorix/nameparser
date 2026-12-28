@@ -9,6 +9,43 @@ use PHPUnit\Framework\TestCase;
 
 final class RankingRegressionTest extends TestCase
 {
+    public function testNicknameConnectorsStaySeparateFromSurnameConnectors(): void
+    {
+        $parser = Parser::multilingual();
+        foreach ([
+            ['Iván (Juan y Pedro) Espinosa de los Monteros y de Simón', 'Iván', 'Juan Y Pedro', ['Espinosa de los Monteros', 'de Simón'], ['y']],
+            ['María del Mar (Luz y Sol) García López', 'María del Mar', 'Luz Y Sol', ['García', 'López'], []],
+            ['Mario (Sale e Pepe) Rossi', 'Mario', 'Sale E Pepe', ['Rossi'], []],
+            ['Marta (Sol e Lua) dos Santos', 'Marta', 'Sol E Lua', ['dos Santos'], []],
+            ['Jean (Pierre et Paul) Dupont', 'Jean', 'Pierre Et Paul', ['Dupont'], []],
+        ] as [$text, $given, $nickname, $surnames, $links]) {
+            foreach (['', ', Ph. D.'] as $suffix) {
+                $input = $text . $suffix;
+                $best = $parser->analyze($input)->best;
+                $name = $best->name;
+                self::assertSame(
+                    [$given, $nickname, $surnames, $links, $suffix === '' ? '' : 'PhD'],
+                    [$name->getFirstname(), $name->getNickname(), $best->surnames, $best->connectors, $name->getSuffix()],
+                    $input,
+                );
+                self::assertSame($name->getAll(), $parser->parse($input)->getAll(), $input);
+            }
+        }
+    }
+
+    public function testTitleAndInitialRemainOutsideTheFamilyBlock(): void
+    {
+        $parser = Parser::multilingual();
+        $titled = $parser->analyze('Sr. (Dr. Carlos) de Barros')->best;
+        self::assertSame(['Sr.', 'Dr. Carlos', '', ['de Barros']], [
+            $titled->name->getSalutation(), $titled->name->getNickname(), $titled->name->getFirstname(), $titled->surnames,
+        ]);
+        $initial = $parser->analyze('Dr. Juan Y. García López')->best;
+        self::assertSame(['Dr.', 'Juan', 'Y.', ['García', 'López'], []], [
+            $initial->name->getSalutation(), $initial->name->getFirstname(), $initial->name->getInitials(), $initial->surnames, $initial->connectors,
+        ]);
+    }
+
     /**
      * Structural counterexamples from Eris and labelled public records.
      * Each row checks the winning reading including the family boundaries.

@@ -131,6 +131,10 @@ class UpstreamDefectFixesTest extends TestCase
         yield 'two words' => ['Max Mustermann Dr. med.', 'Max', 'Mustermann', 'Dr. med.'];
         yield 'three words' => ['Anna Schmidt Dr. med. dent.', 'Anna', 'Schmidt', 'Dr. med. dent.'];
         yield 'followed by another credential' => ['Max Mustermann, Dr. rer. nat., MBA', 'Max', 'Mustermann', 'Dr. rer. nat. MBA'];
+        yield 'followed by a spaced credential' => ['Max Mustermann Dr. rer. nat. Ph. D.', 'Max', 'Mustermann', 'Dr. rer. nat. PhD'];
+        yield 'preceded by a spaced credential' => ['Max Mustermann Ph. D. Dr. rer. nat.', 'Max', 'Mustermann', 'PhD Dr. rer. nat.'];
+        yield 'without a separating comma' => ['Anna Schmidt Dr. med. dent. MBA', 'Anna', 'Schmidt', 'Dr. med. dent. MBA'];
+        yield 'after a compact comma' => ['Anna Schmidt,Dr. med. MD', 'Anna', 'Schmidt', 'Dr. med. MD'];
     }
 
     #[DataProvider('trailingDoctorates')]

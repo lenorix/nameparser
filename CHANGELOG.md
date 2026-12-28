@@ -34,58 +34,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   script changes contribute to the first-ranked interpretation.
 - Structural cues can change the preferred order and field boundaries in
   `parse()`. Multilingual mode preserves contextual Persian non-joiners.
-- Parsers configured with exactly one built-in English and one built-in German
-  language reuse immutable merged suffix, salutation and surname-prefix
-  dictionaries, with separate caches for each precedence order. Retaining
-  4,096 Name objects from 188 mixed contact fixtures using a fresh parser per
-  name lowered incremental peak PHP heap from 45,409,136 to 6,150,456 bytes
-  (86% less; AMD EPYC 9V74 Linux x86-64, PHP 8.4.28), with identical
-  fields, display and confidence notes in both language orders. Reusing a
-  parser showed identical peak heap; custom or other language combinations
-  retain their existing merge path. No timing improvement is claimed.
 
 ### Performance
 
-- A parser keeps the two-word credential table of `Ph. D.` and similar
-  credentials for its own suffix dictionary, instead of sharing one slot
-  across all parsers. A service that alternates between two parsers
-  (for example `new Parser()` and `Parser::multilingual()`) no longer rebuilds
-  the table on every name with an abbreviation: 138 instead of 76 µs per name
-  in that case, which is the speed it had before `Ph. D.` was joined.
-- Parsers configured with exactly one built-in English and one built-in
-  German language reuse the plain-name fast path's dictionary-word index,
-  separately for each precedence order. Parsing, exporting, rendering and
-  assessing confidence for 74 plain-path NPI contact fixtures with a fresh
-  parser per name used median 345 instead of 1,644 ms of CPU per 18,500
-  contacts (79% less; nine randomized pairs, AMD EPYC 9V74 Linux x86-64,
-  PHP 8.4.28; noisy timings, median paired reduction 68%). All 180 NPI
-  contacts, including names that require mappers, used 1,225 instead of
-  1,956 ms per 14,400 contacts (11 pairs). Reusing one parser on the plain
-  fixtures showed no reliable gain. Retaining 2,048 plain contact parser
-  and Name pairs reduced peak incremental PHP heap from 30,328,392 to
-  4,634,912 bytes. Values and custom dictionary handling are unchanged.
-
-- Standalone confidence assessment splits comma-delimited inputs of up to
-  4,096 bytes with no protected nickname commas in one pass, keeping the bounded
-  tokenizer for longer inputs, protected commas, or a failed split. Assessing
-  64 comma-form names from the NPI fixtures 500 times used median 98.64 instead
-  of 130.84 ms of CPU per 32,000 assessments (25% less; 11 paired samples,
-  AMD EPYC 9V74 Linux x86-64, PHP 8.4.28) with identical confidence notes.
-  Parse/export/confidence together showed no reliable improvement.
-
-- Build the compound credential key index only when a mixed or compound
-  join cannot continue with an ordinary dictionary component. Indexes for
-  exact built-in English or German dictionaries are shared; differing
-  custom dictionaries are indexed per call as before. Parsing, exporting
-  and assessing confidence for 72 generated contacts (names from the NPI
-  fixtures, with three joined credentials appended) used 91.46 instead of
-  134.78 ms of CPU per batch of 1,080 names (32% less; AMD EPYC 9V74 Linux
-  x86-64, PHP 8.4.28). A generated contact set using keys with internal
-  separators and an invalid-join control used 71.42 instead of 104.09 ms
-  (31% less). Returned values are unchanged.
+- Each parser keeps a bounded cache of spaced credentials for its suffix
+  dictionary. Parsers using the built-in English suffixes share an immutable
+  table. Alternating between dictionaries preserves both caches.
 
 ### Fixed
 
+- German doctorates can precede another credential without a comma.
+  `Max Mustermann Dr. rer. nat. Ph. D.` now keeps `Mustermann` as the surname
+  and `Dr. rer. nat. PhD` as the suffix.
 - `new Parser()` and the parsers limited to English and German return the same
   result as upstream for names the structural ranking had misread: `Jane Doe DDS`
   keeps `Doe` as the surname, `Do Vi`, `Da Silva` and `De Niro` have a first
@@ -140,6 +100,82 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `KBE`). `Rear`, `Vice` and `Obe` still work as names.
 - Joint titles preserve a single particle in a shared surname, as in
   `Sig. e Sig.ra De Luca`.
+
+## [1.8.0] - 2026-12-28
+
+### Changed
+
+- Parsers configured with exactly one built-in English and one built-in German
+  language reuse immutable merged suffix, salutation and surname-prefix
+  dictionaries, with separate caches for each precedence order. Retaining
+  4,096 Name objects from 188 mixed contact fixtures using a fresh parser per
+  name lowered incremental peak PHP heap from 45,409,136 to 6,150,456 bytes
+  (86% less; AMD EPYC 9V74 Linux x86-64, PHP 8.4.28), with identical
+  fields, display and confidence notes in both language orders. Reusing a
+  parser showed identical peak heap; custom or other language combinations
+  retain their existing merge path. No timing improvement is claimed.
+
+### Performance
+
+- Parsers with exactly one built-in German language reuse the plain-name
+  dictionary-word index. Parsing, exporting, rendering and assessing
+  confidence for 48 synthetic German contact names with a fresh parser per
+  name took 140.98 instead of 187.72 ms of CPU per 19,200 names (24% median
+  paired reduction; seven randomized pairs, AMD EPYC 9V74 Linux x86-64,
+  PHP 8.4.28). A mixed 64-name contact set with titles, non-ASCII names,
+  prefixes and nicknames took 361.03 instead of 449.79 ms per 25,600 names
+  (15% median paired reduction). Retaining 2,048 parser/Name pairs reduced
+  incremental peak PHP heap from 7,562,128 to 4,825,688 bytes (36% less).
+  Retaining only Names and reusing a parser showed no meaningful gain.
+  Returned values and other language configurations are unchanged.
+
+- Parsers configured with exactly one built-in English and one built-in
+  German language reuse the plain-name fast path's dictionary-word index,
+  separately for each precedence order. Parsing, exporting, rendering and
+  assessing confidence for 74 plain-path NPI contact fixtures with a fresh
+  parser per name used median 345 instead of 1,644 ms of CPU per 18,500
+  contacts (79% less; nine randomized pairs, AMD EPYC 9V74 Linux x86-64,
+  PHP 8.4.28; noisy timings, median paired reduction 68%). All 180 NPI
+  contacts, including names that require mappers, used 1,225 instead of
+  1,956 ms per 14,400 contacts (11 pairs). Reusing one parser on the plain
+  fixtures showed no reliable gain. Retaining 2,048 plain contact parser
+  and Name pairs reduced peak incremental PHP heap from 30,328,392 to
+  4,634,912 bytes. Values and custom dictionary handling are unchanged.
+
+- Standalone confidence assessment splits comma-delimited inputs of up to
+  4,096 bytes with no protected nickname commas in one pass, keeping the bounded
+  tokenizer for longer inputs, protected commas, or a failed split. Assessing
+  64 comma-form names from the NPI fixtures 500 times used median 98.64 instead
+  of 130.84 ms of CPU per 32,000 assessments (25% less; 11 paired samples,
+  AMD EPYC 9V74 Linux x86-64, PHP 8.4.28) with identical confidence notes.
+  Parse/export/confidence together showed no reliable improvement.
+
+- Build the compound credential key index only when a mixed or compound
+  join cannot continue with an ordinary dictionary component. Indexes for
+  exact built-in English or German dictionaries are shared; differing
+  custom dictionaries are indexed per call as before. Parsing, exporting
+  and assessing confidence for 72 generated contacts (names from the NPI
+  fixtures, with three joined credentials appended) used 91.46 instead of
+  134.78 ms of CPU per batch of 1,080 names (32% less; AMD EPYC 9V74 Linux
+  x86-64, PHP 8.4.28). A generated contact set using keys with internal
+  separators and an invalid-join control used 71.42 instead of 104.09 ms
+  (31% less). Returned values are unchanged.
+
+### Fixed
+
+- Connectors and following titles inside matched nicknames are preserved
+  instead of being dropped or folded into salutations: `John (Rock and Roll) Smith`
+  keeps `Rock And Roll`, `John (and) Smith` keeps `And`, and `Mr. (and Dr. Bob) Smith`
+  gives salutation `Mr.` and nickname `And Dr. Bob`.
+- Titles and leading articles inside matched multi-word nicknames stay nickname
+  content instead of splitting the nickname: `(Dr. Bob) Smith` gives nickname
+  `Dr. Bob`, `Rt (Hon Bob) Smith` keeps `Hon Bob`, and `setMaxSalutationIndex()`
+  skips titles inside nicknames while still matching later titles. Single
+  wrapped titles such as `(Dr.)` and `(Dr.);` keep their salutation reading
+  only outside larger nicknames. For example, `John (Bob (Dr.) Jones) Smith`
+  keeps nickname `Bob (Dr.) Jones` even with `setMaxSalutationIndex(10)`,
+  and `Confidence::assess()` no longer flags colliding titles inside matched
+  nicknames.
 - The surname prefix `St` or `St.` renders as `St.` instead of `st.`: `Mary St. John`
   and `MARY ST JOHN` give last name `St. John`, not `st. John`. The same applies
   inside a middle name, as in `Smith, Mary St. Clair`.
@@ -152,9 +188,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Credentials joined by a hyphen or en dash, such as `MD-PhD` and `PA-C-MBA`,
   are read as a suffix instead of replacing the name: `Jane Doe, MD-PhD` gave
   first name `MD-PhD` and last name `Jane Doe`.
-- `Ph. D.`, `Psy. D.`, `Pharm. D.`, `R. Ph.` and `L. Ac.` written with a space
-  are read as one credential: `John Smith, Ph. D.` gave first name `Ph.` and last
-  name `John Smith`. `getSource()` returns the joined form, such as `Ph.D.`.
+- `Ph. D.`, `Psy. D.`, `Pharm. D.`, `R. Ph.` and `L. Ac.` at the end of a name, or
+  before a comma or a credential, are read as one credential: `John Smith, Ph. D.`
+  gave first name `Ph.` and last name `John Smith`. `getSource()` returns `Ph.D.`.
 - With the default nickname delimiters, `Robert “Bob” Smith` gives nickname
   `Bob` instead of middle name `“Bob”`, as straight quotes already did.
   `getSource()` and confidence notes show the straight quotes.
@@ -163,6 +199,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   normalization: `Robert «“Bob”» Smith` gives nickname `Bob` with
   `«` / `»` configured, rather than retaining the curly quotes in the
   nickname. Standalone confidence uses the same reading.
+- After a title, `St.` or a lowercase particle before a capitalised one-word surname
+  is no longer the first name: `Mr. de Vries` gave first name `De` and last name
+  `Vries`, `Dr. St. John` gave `St.` and `John`. `Mr. Van Truong` keeps `Van`.
 
 ## [1.7.4] - 2026-12-23
 
@@ -512,7 +551,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `setWhitespace()` now trims the configured characters from the edges of the input.
 - `setMaxSalutationIndex()` larger than the token count no longer emits undefined-array-key warnings.
 
-[Unreleased]: https://github.com/iliaal/nameparser/compare/1.7.4...HEAD
+[Unreleased]: https://github.com/iliaal/nameparser/compare/1.8.0...HEAD
+[1.8.0]: https://github.com/iliaal/nameparser/compare/1.7.4...1.8.0
 [1.7.4]: https://github.com/iliaal/nameparser/compare/1.7.3...1.7.4
 [1.7.3]: https://github.com/iliaal/nameparser/compare/1.7.2...1.7.3
 [1.7.2]: https://github.com/iliaal/nameparser/compare/1.7.1...1.7.2

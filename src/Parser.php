@@ -29,6 +29,9 @@ use Iliaal\NameParser\Structure\Mode;
 use Iliaal\NameParser\Structure\Ranking;
 use Iliaal\NameParser\Structure\ScoringWeights;
 
+/**
+ * @phpstan-import-type CredentialMemo from CredentialJoiner
+ */
 class Parser
 {
     protected string $whitespace = " \r\n\t";
@@ -78,7 +81,7 @@ class Parser
     /**
      * Spaced credentials of the suffix dictionary, for CredentialJoiner.
      *
-     * @var array{array<int|string, string>, array{pairs: array<string, array<string, string>>, phrases: array<string, list<list<string>>>}}|null
+     * @var CredentialMemo
      */
     private ?array $spacedCredentials = null;
 
@@ -142,6 +145,13 @@ class Parser
      * @var array<array-key, true>|null
      */
     private static ?array $englishDictionaryWords = null;
+
+    /**
+     * The exact built-in German language has immutable dictionaries too.
+     *
+     * @var array<array-key, true>|null
+     */
+    private static ?array $germanDictionaryWords = null;
 
     /**
      * An exact English/German pair has immutable dictionary keys, with
@@ -368,9 +378,14 @@ class Parser
      */
     private function dictionaryWordsForLanguage(): array
     {
-        if (count($this->languages) === 1
-            && $this->languages[array_key_first($this->languages)]::class === English::class) {
-            return self::$englishDictionaryWords ??= $this->collectDictionaryWords();
+        if (count($this->languages) === 1) {
+            $language = $this->languages[array_key_first($this->languages)];
+            if ($language::class === English::class) {
+                return self::$englishDictionaryWords ??= $this->collectDictionaryWords();
+            }
+            if ($language::class === German::class) {
+                return self::$germanDictionaryWords ??= $this->collectDictionaryWords();
+            }
         }
 
         if (count($this->languages) === 2) {

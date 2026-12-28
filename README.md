@@ -63,8 +63,10 @@ to be fixed.
   `SuffixMapper::AMBIGUOUS_KEYS`: `"Jane PA-DO"` keeps `Pa-Do` as the surname.
 - `Ph. D.`, `Psy. D.`, `Pharm. D.`, `R. Ph.`, and `L. Ac.` written with a space
   are read like `Ph.D.`, and `getSource()` returns the joined form. `Ph D` and
-  `R Ph` need no periods. `M. D.` with a space may be two initials, so it is not
-  joined; neither are the first two words of the input. A configured credential
+  `R Ph` need no periods. They are joined only at the end of the name or before a
+  comma or another credential: `"John PH D Smith"` keeps the initials `P H D`.
+  `M. D.` with a space may be two initials, so it is not joined; neither are the
+  first two words of the input. A configured credential
   follows its rendered form: `EdD` also matches `Ed. D.`. A parser with custom
   mappers gets the text as typed.
 - An opening `(` or quote with no matching close no longer swallows the surname
@@ -83,6 +85,12 @@ to be fixed.
   capitalised continental particles (`"Jean DE Vries"`, `"Mary LE Blanc"`) no
   longer split into initials `D E` and `L E`. Irish `Ó`, `Ní`, `Nic`, `Uí`,
   `Ua`, and `Mhic` are in the default dictionary and render capitalised.
+- After a title, a lowercase particle before a capitalised one-word surname stays
+  in the surname: `"Mr. de Vries"` and `"Dhr. van Dijk"` have no first name, while
+  `"Mr. Van Truong"` keeps `Van`. `St.`, `Ó`, `Ní`, `Uí`, and `Mhic` stay in the
+  surname whatever their case (`"DR ST JOHN"`). `"MR DE VRIES"` and `"Mr. De Vries"`
+  still give first name `De`, and initials such as `S.T.` in `"DR. S.T. PATEL"` stay
+  the first name.
 - `Dame`, `Lady`, `Lord`, `Pastor`, `Professor`, `Reverend`, and `Rt Hon` are in
   the default dictionary, so `"Lord Ashcroft"` reads as a title plus surname.
   `Rt Hon` also matches its abbreviated and article-led forms

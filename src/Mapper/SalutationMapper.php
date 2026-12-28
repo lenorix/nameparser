@@ -39,6 +39,8 @@ class SalutationMapper extends AbstractMapper
      */
     private array $spanDelimiters;
 
+    private string $spanCloserBytes;
+
     /**
      * Name collisions attested in NPI data include Lord, Master, and Hon;
      * Dame, Lady, and Pastor collide in other populations. Used by the
@@ -94,6 +96,7 @@ class SalutationMapper extends AbstractMapper
     ) {
         $this->connectors = $connectors === [] ? self::DEFAULT_CONNECTORS : $connectors;
         $this->spanDelimiters = Text::sanitizeNicknameDelimiters($nicknameDelimiters);
+        $this->spanCloserBytes = implode('', $this->spanDelimiters);
 
         if (self::$multiWordCache !== null && $salutations === self::$multiWordCache[0]) {
             [, $this->multiWord, $this->multiWordStarts, $this->multiWordByFirst] = self::$multiWordCache;
@@ -178,6 +181,8 @@ class SalutationMapper extends AbstractMapper
         $total = count($parts);
         /** @var array{int, int}|null $remainderState */
         $remainderState = null;
+        $nicknameParts = null;
+        $hasSpanDelimiters = null;
 
         while ($input < $total && $scanned < $max) {
             $current = $parts[$input];
@@ -187,16 +192,38 @@ class SalutationMapper extends AbstractMapper
             }
 
             [$part, $consumed] = $this->matchAt($parts, $input);
+            if (($part instanceof Salutation || $this->getKey($current) === self::LEADING_ARTICLE)
+                && $hasSpanDelimiters !== false
+                && ($consumed > 1 || $nicknameParts === null || $nicknameParts['multiToken'] !== [])
+                && $this->isMultiTokenNicknameInRange($parts, $input, $consumed, $nicknameParts, $hasSpanDelimiters)) {
+                if ($this->maxIndex <= 0) {
+                    break;
+                }
+
+                $mapped[] = $current;
+                $input++;
+                $scanned++;
+
+                continue;
+            }
 
             // Connectors require a title on both sides and do not consume the title budget.
             if (is_string($part)
                 && isset($this->connectors[$this->getKey($part)])
                 && $mapped !== []
-                && end($mapped) instanceof Salutation) {
+                && end($mapped) instanceof Salutation
+                && ($hasSpanDelimiters === false
+                    || ! $this->hasMatchedNicknameInRange($parts, $input, $consumed, $nicknameParts, $hasSpanDelimiters))) {
                 $next = $input + $consumed;
                 [$rightTitle, $rightConsumed] = isset($parts[$next])
                     ? $this->matchAt($parts, $next)
                     : [null, 0];
+                if ($rightTitle instanceof Salutation
+                    && $hasSpanDelimiters !== false
+                    && ($rightConsumed > 1 || $nicknameParts === null || $nicknameParts['multiToken'] !== [])
+                    && $this->isMultiTokenNicknameInRange($parts, $next, $rightConsumed, $nicknameParts, $hasSpanDelimiters)) {
+                    $rightTitle = null;
+                }
 
                 if ($rightTitle instanceof Salutation) {
                     $remainderState ??= $this->analyzeRemainder($parts, $next + $rightConsumed);
@@ -241,6 +268,71 @@ class SalutationMapper extends AbstractMapper
     }
 
     /**
+     * @param  PartArray  $parts
+     * @param  array{parts: PartArray, multiToken: array<int, true>}|null  $nicknameParts
+     * @param-out bool $hasSpanDelimiters
+     */
+    private function isMultiTokenNicknameInRange(
+        array $parts,
+        int $start,
+        int $length,
+        ?array &$nicknameParts,
+        ?bool &$hasSpanDelimiters,
+    ): bool {
+        if (! $this->hasMatchedNicknameInRange($parts, $start, $length, $nicknameParts, $hasSpanDelimiters)) {
+            return false;
+        }
+
+        // Standalone wrapped titles keep their title reading. A nested wrapper
+        // still belongs to its outer span, as in "(Bob (Dr.) Jones)".
+        return $length > 1 || isset($nicknameParts['multiToken'][$start]);
+    }
+
+    /**
+     * @param  PartArray  $parts
+     * @param  array{parts: PartArray, multiToken: array<int, true>}|null  $nicknameParts
+     * @param-out bool $hasSpanDelimiters
+     */
+    private function hasMatchedNicknameInRange(
+        array $parts,
+        int $start,
+        int $length,
+        ?array &$nicknameParts,
+        ?bool &$hasSpanDelimiters,
+    ): bool {
+        if ($this->spanDelimiters === [] || $this->spanCloserBytes === '') {
+            $hasSpanDelimiters = false;
+
+            return false;
+        }
+
+        if ($hasSpanDelimiters === null) {
+            $hasSpanDelimiters = false;
+            foreach ($parts as $item) {
+                if (is_string($item) && strpbrk($item, $this->spanCloserBytes) !== false) {
+                    $hasSpanDelimiters = true;
+
+                    break;
+                }
+            }
+        }
+
+        if (! $hasSpanDelimiters) {
+            return false;
+        }
+
+        $nicknameParts ??= (new NicknameMapper($this->nicknameDelimiters))->mapWithSpanCoverage($parts);
+
+        for ($offset = 0; $offset < $length; $offset++) {
+            if (($nicknameParts['parts'][$start + $offset] ?? null) instanceof Nickname) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Unabsorbed connectors and their following titles remain visible as
      * Ignored parts without being exported as names. This does not identify
      * the second person or reassign their given name.
@@ -254,6 +346,8 @@ class SalutationMapper extends AbstractMapper
     private function ignoreUnattributedTokens(array $parts, int $start): array
     {
         $afterConnector = false;
+        $nicknameParts = null;
+        $hasSpanDelimiters = null;
 
         foreach ($parts as $index => $part) {
             // Nicknames between a connector and title do not break their association.
@@ -267,9 +361,15 @@ class SalutationMapper extends AbstractMapper
                 continue;
             }
 
-            // The dictionary key strips punctuation. Outside a pair of
-            // titles, a dotted letter belongs to the initial mapper.
-            if (isset($this->connectors[$this->getKey($part)]) && !preg_match('/\A\p{L}\.\z/u', $part)) {
+            // Outside joint titles a dotted letter belongs to the initial mapper.
+            $isConnector = isset($this->connectors[$this->getKey($part)]) && !preg_match('/\A\p{L}\.\z/u', $part);
+            if (($isConnector || $afterConnector)
+                && $hasSpanDelimiters !== false
+                && $this->hasMatchedNicknameInRange($parts, $index, 1, $nicknameParts, $hasSpanDelimiters)) {
+                continue;
+            }
+
+            if ($isConnector) {
                 $parts[$index] = new Ignored($part);
                 $afterConnector = true;
 
@@ -283,6 +383,11 @@ class SalutationMapper extends AbstractMapper
             $titleLength = $afterConnector
                 ? $this->getUnattributedTitleLength($parts, $index)
                 : 0;
+            if ($titleLength > 0
+                && $hasSpanDelimiters !== false
+                && $this->hasMatchedNicknameInRange($parts, $index, $titleLength, $nicknameParts, $hasSpanDelimiters)) {
+                $titleLength = 0;
+            }
 
             for ($offset = 0; $offset < $titleLength; $offset++) {
                 $titlePart = $parts[$index + $offset] ?? null;

@@ -68,7 +68,9 @@ class Confidence
             self::assertSuppliedTokenBudgets($tokens);
             self::assertOriginalTokenBudget($normalized, self::delimiters($nicknameDelimiters));
         } else {
-            $normalized = CredentialJoiner::join($normalized, $suffixes ?? English::SUFFIXES);
+            // Count the words as given; joining credentials makes fewer of them.
+            self::assertOriginalTokenBudget($normalized, self::delimiters($nicknameDelimiters));
+            $normalized = SuffixMapper::joinSpacedCredentials($normalized, $suffixes ?? English::SUFFIXES);
         }
 
         if (! $validUtf8) {
@@ -336,7 +338,8 @@ class Confidence
         $nicknameMapper = new NicknameMapper($delimiters);
 
         $parts = $suffixMapper->map($nicknameMapper->map($suffixMapper->map($salutationMapper->map($tokens))));
-        $titleRunDecides = ($parts[0] ?? null) instanceof Salutation && self::absorbsDecidingTitle($parts);
+        $titleRunDecides = ($parts[0] ?? null) instanceof Nickname
+            || (($parts[0] ?? null) instanceof Salutation && self::absorbsDecidingTitle($parts));
         if (is_string($parts[0] ?? null) || ($parts[0] ?? null) instanceof Salutation) {
             unset($parts[0]);
         }
